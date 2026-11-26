@@ -45,7 +45,6 @@ class BulkRegisterCmeMembers
 
             $members = DB::table('member')
                 ->whereIn('member_id_no', $memberIds)
-                ->whereIn('psa_mem_type', ['RM', 'TM', 'LM'])
                 ->select([
                     'member_id_no',
                     'psa_mem_type',
@@ -92,13 +91,16 @@ class BulkRegisterCmeMembers
                     'processed' => 0,
                     'skipped' => $skippedCount,
                     'invalid' => $invalidCount,
+                    'payment_references_reassigned' => 0,
                 ];
             }
 
-            $referencesByMember = $this->getSuppliedPaymentReferences(
+            $paymentReferenceResolution = $this->resolveSuppliedPaymentReferences(
+                $program,
                 $newMembers,
                 $paymentReferences
             );
+            $referencesByMember = $paymentReferenceResolution['references'];
 
             $year = substr(
                 (string) $program->cme_year,
@@ -193,18 +195,26 @@ class BulkRegisterCmeMembers
                 'processed' => count($insertRows),
                 'skipped' => $skippedCount,
                 'invalid' => $invalidCount,
+                'payment_references_reassigned' => $paymentReferenceResolution['reassigned_count'],
             ];
         }, 3);
     }
 
-    private function getSuppliedPaymentReferences(
+    private function resolveSuppliedPaymentReferences(
+        CMEProgram $program,
         $members,
         array $paymentReferences
     ): array {
         if ($paymentReferences === []) {
-            return [];
+            return [
+                'references' => [],
+                'reassigned_count' => 0,
+            ];
         }
 
+        $members = $members->sortBy(
+            fn ($member) => trim((string) $member->member_id_no)
+        );
         $referencesByMember = [];
 
         foreach ($members as $member) {
@@ -228,34 +238,74 @@ class BulkRegisterCmeMembers
             $referencesByMember[$memberId] = $reference;
         }
 
-        $normalizedReferences = array_map(
-            'strtolower',
-            array_values($referencesByMember)
+        $submittedReferences = array_values($referencesByMember);
+        $existingReferences = DB::table('cme_program_registration')
+            ->whereIn('payment_ref_no', $submittedReferences)
+            ->pluck('payment_ref_no')
+            ->map(fn ($reference) => strtolower(trim((string) $reference)))
+            ->all();
+        $existingLookup = array_fill_keys($existingReferences, true);
+        $reservedLookup = array_fill_keys(
+            array_map('strtolower', $submittedReferences),
+            true
         );
 
-        if (
-            count(array_unique($normalizedReferences))
-            !== count($normalizedReferences)
-        ) {
-            throw ValidationException::withMessages([
-                'member_file' => 'Each member must have a unique payment reference number.',
-            ]);
+        $year = substr((string) $program->cme_year, -2);
+        $programType = substr((string) $program->cme_program_code, -3);
+        $prefix = 'V' . $year . $programType;
+        $lastReference = DB::table('cme_program_registration')
+            ->where('payment_ref_no', 'LIKE', $prefix . '%')
+            ->orderByDesc('payment_ref_no')
+            ->value('payment_ref_no');
+        $nextSequence = ($lastReference
+            ? (int) substr((string) $lastReference, strlen($prefix))
+            : 0) + 1;
+
+        $resolvedReferences = [];
+        $seenReferences = [];
+        $reassignedCount = 0;
+
+        foreach ($referencesByMember as $memberId => $reference) {
+            $normalizedReference = strtolower($reference);
+            $isConflict = isset($existingLookup[$normalizedReference])
+                || isset($seenReferences[$normalizedReference]);
+
+            if ($isConflict) {
+                do {
+                    if ($nextSequence > 9999) {
+                        throw ValidationException::withMessages([
+                            'member_file' => 'The payment reference sequence has reached its maximum of 9999.',
+                        ]);
+                    }
+
+                    $replacement = $prefix . str_pad(
+                        (string) $nextSequence++,
+                        4,
+                        '0',
+                        STR_PAD_LEFT
+                    );
+                    $normalizedReplacement = strtolower($replacement);
+                } while (
+                    isset($reservedLookup[$normalizedReplacement])
+                    || isset($seenReferences[$normalizedReplacement])
+                    || DB::table('cme_program_registration')
+                        ->where('payment_ref_no', $replacement)
+                        ->exists()
+                );
+
+                $reference = $replacement;
+                $normalizedReference = $normalizedReplacement;
+                $reassignedCount++;
+            }
+
+            $resolvedReferences[$memberId] = $reference;
+            $seenReferences[$normalizedReference] = true;
         }
 
-        $referenceExists = DB::table('cme_program_registration')
-            ->whereIn(
-                'payment_ref_no',
-                array_values($referencesByMember)
-            )
-            ->exists();
-
-        if ($referenceExists) {
-            throw ValidationException::withMessages([
-                'member_file' => 'One or more payment reference numbers already exist. Please use unique numbers.',
-            ]);
-        }
-
-        return $referencesByMember;
+        return [
+            'references' => $resolvedReferences,
+            'reassigned_count' => $reassignedCount,
+        ];
     }
 
     public function preview(
@@ -282,7 +332,6 @@ class BulkRegisterCmeMembers
 
         $members = DB::table('member')
             ->whereIn('member_id_no', $memberIds)
-            ->whereIn('psa_mem_type', ['RM', 'TM', 'LM'])
             ->select([
                 'member_id_no',
                 'mem_last_name',
@@ -329,10 +378,12 @@ class BulkRegisterCmeMembers
                 fn ($member, $id) => isset($existingLookup[$id])
             )
             ->values();
-        $referencesByMember = $this->getSuppliedPaymentReferences(
+        $paymentReferenceResolution = $this->resolveSuppliedPaymentReferences(
+            $program,
             $eligibleMembers,
             $paymentReferences
         );
+        $referencesByMember = $paymentReferenceResolution['references'];
 
         $invalidIds = $memberIds
             ->diff($members->keys())
@@ -369,6 +420,7 @@ class BulkRegisterCmeMembers
                     'membership_type' => $member->psa_mem_type,
                 ])
                 ->all(),
+            'payment_references_reassigned' => $paymentReferenceResolution['reassigned_count'],
             'invalid' => $invalidIds,
             'summary' => [
                 'eligible' => $eligibleMembers->count(),

@@ -37,10 +37,6 @@ class CMERegistrationSheet implements
                 'r.cme_program_code',
                 $this->program->cme_program_code
             )
-            ->whereIn(
-                'm.psa_mem_type',
-                ['RM', 'TM', 'LM']
-            )
             ->select([
                 'r.member_id_no',
                 'r.payment_ref_no',

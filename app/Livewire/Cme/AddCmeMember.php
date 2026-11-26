@@ -75,9 +75,6 @@ class AddCmeMember extends Component
                 'mem_last_name',
                 'psa_mem_type',
             ])
-            ->whereRaw(
-                "UPPER(LTRIM(RTRIM(psa_mem_type))) IN ('RM', 'TM', 'LM')"
-            )
             ->where(function ($query) use ($search) {
                 $query->where('member_id_no', 'LIKE', "%{$search}%")
                     ->orWhere('mem_first_name', 'LIKE', "%{$search}%")
@@ -103,15 +100,12 @@ class AddCmeMember extends Component
                 'psa_mem_type',
             ])
             ->where('member_id_no', $memberId)
-            ->whereRaw(
-                "UPPER(LTRIM(RTRIM(psa_mem_type))) IN ('RM', 'TM', 'LM')"
-            )
             ->first();
 
         if (!$member) {
             $this->addError(
                 'selectedMemberId',
-                'Member not found or not eligible for registration.'
+                'Member not found.'
             );
 
             return;
@@ -224,9 +218,6 @@ class AddCmeMember extends Component
 
         $member = DB::table('member')
             ->where('member_id_no', $this->selectedMemberId)
-            ->whereRaw(
-                "UPPER(LTRIM(RTRIM(psa_mem_type))) IN ('RM', 'TM', 'LM')"
-            )
             ->first();
 
         if (!$member) {

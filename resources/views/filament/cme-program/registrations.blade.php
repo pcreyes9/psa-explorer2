@@ -4,7 +4,7 @@
 
     /*
     |--------------------------------------------------------------------------
-    | REGISTRATION SUMMARY: RM / TM / LM
+    | REGISTRATION SUMMARY: ALL PSA MEMBERS
     |--------------------------------------------------------------------------
     */
 
@@ -19,10 +19,6 @@
             UPPER(LTRIM(RTRIM(member.psa_mem_type))) AS membership_type,
             COUNT(*) AS total
         ")
-        ->whereRaw("
-            UPPER(LTRIM(RTRIM(member.psa_mem_type)))
-            IN ('RM', 'TM', 'LM')
-        ")
         ->groupByRaw("
             UPPER(LTRIM(RTRIM(member.psa_mem_type)))
         ")
@@ -31,6 +27,9 @@
     $rm = (int) ($memberCounts['RM'] ?? 0);
     $tm = (int) ($memberCounts['TM'] ?? 0);
     $lm = (int) ($memberCounts['LM'] ?? 0);
+    $otherMembers = $memberCounts
+        ->except(['RM', 'TM', 'LM'])
+        ->sum();
 
     /*
     |--------------------------------------------------------------------------
@@ -48,12 +47,11 @@
     |--------------------------------------------------------------------------
     */
 
-    $total = $rm + $tm + $lm + $nm;
+    $total = $memberCounts->sum() + $nm;
 
     /*
     |--------------------------------------------------------------------------
-    | GET RM / TM / LM REGISTRATIONS
-    |--------------------------------------------------------------------------
+    | GET ALL PSA MEMBER REGISTRATIONS
     */
 
     $memberRegistrations = DB::table('cme_program_registration as r')
@@ -64,10 +62,6 @@
             'r.member_id_no'
         )
         ->where('r.cme_program_code', $record->cme_program_code)
-        ->whereRaw("
-            UPPER(LTRIM(RTRIM(m.psa_mem_type)))
-            IN ('RM', 'TM', 'LM')
-        ")
         ->select([
             'r.member_id_no',
             'm.mem_last_name',
@@ -265,6 +259,20 @@
             </div>
 
         </div>
+        <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">Other Members</div>
+                    <div class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">
+                        {{ number_format($otherMembers) }}
+                    </div>
+                </div>
+                <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700">
+                    <x-heroicon-o-user-group class="h-5 w-5 text-gray-600 dark:text-gray-300" />
+                </div>
+            </div>
+            <div class="mt-2 text-xs text-gray-400">All other PSA membership types</div>
+        </div>
 
     </div>
 
@@ -277,10 +285,7 @@
                     Total Registrations
                 </div>
 
-                <div class="mt-1 text-xs text-gray-400">
-                    RM + TM + LM + NM
-                </div>
-            </div>
+                    RM + TM + LM + other PSA member types + NM
 
             <div class="text-3xl font-bold text-gray-900 dark:text-white">
                 {{ number_format($total) }}

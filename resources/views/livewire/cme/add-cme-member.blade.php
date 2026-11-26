@@ -76,7 +76,7 @@
 
                             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
                                 Press Enter or click Search to find a member.
-                                Only RM, TM, and LM members are eligible.
+                                All PSA membership types are eligible.
                             </p>
                         </div>
 
@@ -115,7 +115,7 @@
                                         <x-heroicon-o-user-minus class="mx-auto h-8 w-8 text-gray-400" />
 
                                         <p class="mt-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            No eligible members found
+                                            No members found
                                         </p>
 
                                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">

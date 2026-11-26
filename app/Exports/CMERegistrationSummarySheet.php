@@ -33,10 +33,6 @@ class CMERegistrationSummarySheet implements
                 'r.cme_program_code',
                 $this->program->cme_program_code
             )
-            ->whereIn(
-                'm.psa_mem_type',
-                ['RM', 'TM', 'LM']
-            )
             ->selectRaw(
                 'm.psa_mem_type, COUNT(*) as total'
             )
@@ -46,6 +42,9 @@ class CMERegistrationSummarySheet implements
         $rm = (int) ($memberCounts['RM'] ?? 0);
         $tm = (int) ($memberCounts['TM'] ?? 0);
         $lm = (int) ($memberCounts['LM'] ?? 0);
+        $otherMembers = $memberCounts
+            ->except(['RM', 'TM', 'LM'])
+            ->sum();
 
         $nm = DB::table('cme_program_registrationNM')
             ->where(
@@ -54,7 +53,7 @@ class CMERegistrationSummarySheet implements
             )
             ->count();
 
-        $total = $rm + $tm + $lm + $nm;
+        $total = $memberCounts->sum() + $nm;
 
         return [
             ['CME REGISTRATION SUMMARY'],
@@ -67,6 +66,7 @@ class CMERegistrationSummarySheet implements
             ['Trainee Member (TM)', $tm],
             ['Life Member (LM)', $lm],
             ['Non-Member (NM)', $nm],
+            ['Other Member Types', $otherMembers],
             [],
             ['TOTAL REGISTRATIONS', $total],
         ];

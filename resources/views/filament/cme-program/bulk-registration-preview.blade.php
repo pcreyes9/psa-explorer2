@@ -40,6 +40,8 @@
 
     </div>
 
+
+
     <div class="space-y-2">
 
         <div class="flex items-center justify-between">
@@ -208,11 +210,18 @@
             <p class="mt-1 text-gray-600 dark:text-gray-300">
                 Only eligible members who are not yet registered will be processed.
                 @if ($preview['uses_supplied_references'])
-                    Payment reference numbers from the uploaded file will be saved as provided.
+                    Payment reference numbers from the uploaded file will be used unless a conflict is detected.
                 @else
                     Payment reference numbers will be generated automatically.
                 @endif
             </p>
+
+            @if (($preview['payment_references_reassigned'] ?? 0) > 0)
+                <p class="mt-2 text-warning-700 dark:text-warning-400">
+                    {{ $preview['payment_references_reassigned'] }}
+                    conflicting payment reference number(s) will be replaced with new unique numbers shown above.
+                </p>
+            @endif
         </div>
 
     @else
@@ -222,5 +231,6 @@
         </div>
 
     @endif
+
 
 </div>

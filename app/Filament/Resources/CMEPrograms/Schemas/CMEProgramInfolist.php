@@ -169,7 +169,7 @@ class CMEProgramInfolist
                                             ->color('primary')
                                             ->modalHeading('Add Member to Registration')
                                             ->modalDescription(
-                                                'Search and select an existing PSA member (RM, TM, or LM).'
+                                                'Search and select an existing PSA member of any membership type.'
                                             )
                                             ->modalWidth('2xl')
                                             ->modalSubmitActionLabel('Register Member')
@@ -204,9 +204,6 @@ class CMEProgramInfolist
                                                                 'mem_last_name',
                                                                 'psa_mem_type',
                                                             ])
-                                                            ->whereRaw(
-                                                                "UPPER(LTRIM(RTRIM(psa_mem_type))) IN ('RM', 'TM', 'LM')"
-                                                            )
                                                             ->where(function ($query) use ($search) {
                                                                 $query->where(
                                                                     'member_id_no',
@@ -316,14 +313,11 @@ class CMEProgramInfolist
 
                                                     $member = DB::table('member')
                                                         ->where('member_id_no', $memberId)
-                                                        ->whereRaw(
-                                                            "UPPER(LTRIM(RTRIM(psa_mem_type))) IN ('RM', 'TM', 'LM')"
-                                                        )
                                                         ->first();
 
                                                     if (!$member) {
                                                         throw ValidationException::withMessages([
-                                                            'member_id_no' => 'Member not found or not eligible for registration.',
+                                                            'member_id_no' => 'Member not found.',
                                                         ]);
                                                     }
 
@@ -412,7 +406,7 @@ class CMEProgramInfolist
                                                             ->searchable()
                                                             ->placeholder('Search by PSA ID or member name...')
                                                             ->helperText(
-                                                                'Only RM, TM, and LM members are eligible.'
+                                                                'All PSA membership types are eligible.'
                                                             )
                                                             ->getSearchResultsUsing(function (string $search): array {
 
@@ -430,9 +424,6 @@ class CMEProgramInfolist
                                                                         'mem_last_name',
                                                                         'psa_mem_type',
                                                                     ])
-                                                                    ->whereRaw(
-                                                                        "UPPER(LTRIM(RTRIM(psa_mem_type))) IN ('RM', 'TM', 'LM')"
-                                                                    )
                                                                     ->where(function ($query) use ($search) {
                                                                         $query->where(
                                                                             'member_id_no',
@@ -659,7 +650,8 @@ class CMEProgramInfolist
                                                     ->body(
                                                         "Successfully registered: {$result['processed']}\n" .
                                                         "Already registered / duplicates skipped: {$result['skipped']}\n" .
-                                                        "Invalid or ineligible PSA IDs: {$result['invalid']}"
+                                                        "Invalid or ineligible PSA IDs: {$result['invalid']}\n" .
+                                                        "Conflicting payment references replaced: {$result['payment_references_reassigned']}"
                                                     )
                                                     ->success()
                                                     ->persistent()
