@@ -22,6 +22,28 @@
                 maximumFractionDigits: 2,
             });
         },
+
+        paymentDiscountPercent(payment) {
+            const rawDiscount = payment?.payment_discount;
+            if (rawDiscount === null || rawDiscount === undefined || rawDiscount === '') return null;
+            const value = Number(String(rawDiscount).replace('%', ''));
+            if (!Number.isFinite(value)) return null;
+            return value > 0 && value <= 1 ? value * 100 : value;
+        },
+        formatPaymentDiscount(payment) {
+            const percent = this.paymentDiscountPercent(payment);
+            return percent === null ? (payment?.payment_discount ?? '—') : `${percent.toFixed(2)}%`;
+        },
+        hasTwentyPercentDiscount(payment) {
+            const percent = this.paymentDiscountPercent(payment);
+            if (percent !== null) return Math.abs(percent - 20) < 0.005;
+
+            const grossAmount = Number(payment?.payment_gross_amt ?? 0);
+            const discountedAmount = Number(payment?.payment_discounted_amt || payment?.payment_total_amt || 0);
+
+            return grossAmount > 0
+                && Math.round((grossAmount - discountedAmount) * 100) === Math.round(grossAmount * 20);
+        },
     }"
     @keydown.escape.window="open = false"
 >
@@ -322,6 +344,22 @@
                         <div
                             class="font-semibold"
                             x-text="formatAmount(payment?.payment_discounted_amt)"
+                        ></div>
+                    </div>
+
+                    <div>
+                        <div class="text-gray-500">Payment Discount</div>
+                        <div
+                            class="font-semibold"
+                            x-text="formatPaymentDiscount(payment)"
+                        ></div>
+                    </div>
+
+                    <div>
+                        <div class="text-gray-500">20% Discount</div>
+                        <div
+                            class="font-semibold"
+                            x-text="hasTwentyPercentDiscount(payment) ? 'Yes' : 'No'"
                         ></div>
                     </div>
                 </div>

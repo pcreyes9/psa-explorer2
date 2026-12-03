@@ -16,6 +16,8 @@
                 'payment_type' => $payment->payment_type,
                 'payment_total_amt' => $payment->payment_total_amt,
                 'payment_discounted_amt' => $payment->payment_discounted_amt,
+                'payment_gross_amt' => $payment->payment_gross_amt,
+                'payment_discount' => $payment->payment_discount,
                 'payment_status' => $payment->stat,
 
                 'items' => $payment->paymentItems->map(function ($item) {
@@ -98,6 +100,28 @@
                 month: 'short',
                 day: '2-digit'
             });
+        },
+
+        paymentDiscountPercent(payment) {
+            const rawDiscount = payment?.payment_discount;
+            if (rawDiscount === null || rawDiscount === undefined || rawDiscount === '') return null;
+            const value = Number(String(rawDiscount).replace('%', ''));
+            if (!Number.isFinite(value)) return null;
+            return value > 0 && value <= 1 ? value * 100 : value;
+        },
+        formatPaymentDiscount(payment) {
+            const percent = this.paymentDiscountPercent(payment);
+            return percent === null ? (payment?.payment_discount ?? '—') : `${percent.toFixed(2)}%`;
+        },
+        hasTwentyPercentDiscount(payment) {
+            const percent = this.paymentDiscountPercent(payment);
+            if (percent !== null) return Math.abs(percent - 20) < 0.005;
+
+            const grossAmount = Number(payment?.payment_gross_amt ?? 0);
+            const discountedAmount = Number(payment?.payment_discounted_amt || payment?.payment_total_amt || 0);
+
+            return grossAmount > 0
+                && Math.round((grossAmount - discountedAmount) * 100) === Math.round(grossAmount * 20);
         },
 
         paymentStatus(status) {
@@ -718,6 +742,18 @@
                         <p class="text-gray-500 dark:text-gray-400">Payment Type</p>
                         <p class="font-semibold text-gray-900 dark:text-white"
                            x-text="selectedPayment?.payment_type || '—'"></p>
+
+                    </div>
+                    <div>
+                        <p class="text-gray-500 dark:text-gray-400">Payment Discount</p>
+                        <p class="font-semibold text-gray-900 dark:text-white"
+                           x-text="formatPaymentDiscount(selectedPayment)"></p>
+                    </div>
+
+                    <div>
+                        <p class="text-gray-500 dark:text-gray-400">20% Discount</p>
+                        <p class="font-semibold text-gray-900 dark:text-white"
+                           x-text="hasTwentyPercentDiscount(selectedPayment) ? 'Yes' : 'No'"></p>
                     </div>
                 </div>
 

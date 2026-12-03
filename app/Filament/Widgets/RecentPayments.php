@@ -24,7 +24,7 @@ class RecentPayments extends TableWidget
                         'payment_name',
                         'payment_total_amt',
                         'payment_date',
-                        'payment_type',
+                        'userid',
                     ])
                     ->orderByDesc('payment_date')
                     ->orderByDesc('payment_ref_no')
@@ -53,9 +53,8 @@ class RecentPayments extends TableWidget
                     ->label('Date')
                     ->date('M d, Y')
                     ->sortable(),
-                TextColumn::make('payment_type')
-                    ->label('Method')
-                    ->badge()
+                TextColumn::make('userid')
+                    ->label('Entered By')
                     ->placeholder('-'),
             ])
             ->striped()

@@ -48,6 +48,8 @@ class ViewMember extends ViewRecord
                 'payment_type',
                 'payment_total_amt',
                 'payment_discounted_amt',
+                'payment_gross_amt',
+                'payment_discount',
                 'stat',
                 'remarks',
             ])
@@ -381,6 +383,8 @@ class ViewMember extends ViewRecord
                 'p.payment_date',
                 'p.payment_total_amt',
                 'p.payment_discounted_amt',
+                'p.payment_gross_amt',
+                'p.payment_discount',
                 'p.payment_type',
                 'p.or_no',
                 'p.stat as payment_status',

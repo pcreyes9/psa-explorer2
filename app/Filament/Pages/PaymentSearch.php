@@ -88,6 +88,8 @@ class PaymentSearch extends Page
                 'payment_type',
                 'payment_total_amt',
                 'payment_discounted_amt',
+                'payment_gross_amt',
+                'payment_discount',
                 'payment_name',
                 'userid',
                 'stat',

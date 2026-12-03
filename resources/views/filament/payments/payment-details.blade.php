@@ -1,5 +1,21 @@
 <div class="space-y-6">
 
+    @php
+        $paymentDiscount = $payment->payment_discount;
+        $discountPercent = is_numeric($paymentDiscount) ? (float) $paymentDiscount : null;
+
+        if ($discountPercent !== null && $discountPercent > 0 && $discountPercent <= 1) {
+            $discountPercent *= 100;
+        }
+
+        $discountedAmount = (float) ($payment->payment_discounted_amt ?: $payment->payment_total_amt);
+        $hasTwentyPercentDiscount = $discountPercent !== null
+            ? abs($discountPercent - 20) < 0.005
+            : $payment->payment_gross_amt > 0
+                && round((float) $payment->payment_gross_amt - $discountedAmount, 2)
+                    === round((float) $payment->payment_gross_amt * 0.2, 2);
+    @endphp
+
     <div class="grid grid-cols-2 md:grid-cols-2 gap-6">
 
         <x-filament::section heading="Payment Information">
@@ -24,6 +40,16 @@
                 <div class="flex justify-between">
                     <dt class="font-medium text-gray-600">Payment Type</dt>
                     <dd>{{ $payment->payment_type }}</dd>
+                </div>
+
+                <div class="flex justify-between">
+                    <dt class="font-medium text-gray-600">Payment Discount</dt>
+                    <dd>{{ $discountPercent === null ? ($paymentDiscount ?? '—') : number_format($discountPercent, 2) . '%' }}</dd>
+                </div>
+
+                <div class="flex justify-between">
+                    <dt class="font-medium text-gray-600">20% Discount</dt>
+                    <dd>{{ $hasTwentyPercentDiscount ? 'Yes' : 'No' }}</dd>
                 </div>
 
                 <div class="flex justify-between">

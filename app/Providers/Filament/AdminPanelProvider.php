@@ -84,6 +84,7 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Widgets\DashboardStats::class,
                 \App\Filament\Widgets\AnnualDuesChart::class,
                 \App\Filament\Widgets\RecentPayments::class,
+                \App\Filament\Widgets\RecentCmeDelegates::class,
             ])
 
             ->middleware([
