@@ -1,0 +1,297 @@
+<?php
+
+namespace App\Filament\Pages\Reports;
+
+use BackedEnum;
+use Carbon\Carbon;
+use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\DB;
+
+class SecretaryReport extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
+
+    protected string $view = 'filament.pages.reports.secretary-report';
+
+    protected static ?string $title = "Secretary's Report";
+
+    protected static ?string $navigationLabel = "Secretary's Report";
+
+    protected static ?string $slug = 'secretary-report';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Reports';
+
+    protected static ?int $navigationSort = 3;
+
+    public string $reportMonth = '';
+
+    public array $membershipStatus = [];
+
+    public array $statusTotals = [];
+
+    public array $statusPercentages = [];
+
+    public array $reclassification = [];
+
+    public int $reclassificationTotal = 0;
+
+
+    public int $qualifiedFiscalYear = 2027;
+
+    public function mount(): void
+    {
+        $this->reportMonth = Carbon::now()->format('Y-m');
+        $this->generateReport();
+    }
+
+    public function updatedReportMonth(): void
+    {
+        $this->generateReport();
+    }
+
+    public function generateReport(): void
+    {
+        $this->validate([
+            'reportMonth' => ['required', 'date_format:Y-m'],
+        ]);
+
+        $reportMonthStart = Carbon::createFromFormat('Y-m', $this->reportMonth)->startOfMonth();
+        $reportMonthEnd = $reportMonthStart->copy()->addMonth();
+        $paymentCutoff = $reportMonthStart->copy()->subMonth()->startOfMonth();
+        $this->qualifiedFiscalYear = $reportMonthStart->month >= 10
+            ? $reportMonthStart->year + 1
+            : $reportMonthStart->year;
+
+        $this->loadMembershipStatus(
+            $reportMonthStart,
+            $reportMonthEnd,
+            $paymentCutoff,
+            $this->qualifiedFiscalYear
+        );
+        $this->loadReclassification($reportMonthStart, $reportMonthEnd);
+    }
+
+    protected function loadMembershipStatus(
+        Carbon $monthStart,
+        Carbon $nextMonthStart,
+        Carbon $paymentCutoff,
+        int $fiscalYear
+    ): void {
+        $rows = DB::connection('sqlsrv')->select(
+            <<<'SQL'
+                WITH month_reclassification AS (
+                    SELECT DISTINCT member_id_no
+                    FROM member_classification WITH (NOLOCK)
+                    WHERE class_code = 'TMTORM'
+                    AND class_date >= ?
+                    AND class_date < ?
+                ),
+                prior_status_change AS (
+                    SELECT member_id_no, class_code
+                    FROM (
+                        SELECT
+                            member_id_no,
+                            class_code,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY member_id_no
+                                ORDER BY class_date DESC, class_code
+                            ) AS change_order
+                        FROM member_classification WITH (NOLOCK)
+                        WHERE class_code IN ('TORETD', 'TODECE', 'INTOAC', 'ACTOIN')
+                        AND class_date < ?
+                    ) AS changes
+                    WHERE change_order = 1
+                ),
+                future_status_change AS (
+                    SELECT member_id_no, class_code
+                    FROM (
+                        SELECT
+                            member_id_no,
+                            class_code,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY member_id_no
+                                ORDER BY class_date, class_code
+                            ) AS change_order
+                        FROM member_classification WITH (NOLOCK)
+                        WHERE class_code IN ('TORETD', 'TODECE', 'INTOAC', 'ACTOIN')
+                        AND class_date >= ?
+                    ) AS changes
+                    WHERE change_order = 1
+                ),
+                member_base AS (
+                    SELECT
+                        m.member_id_no,
+                        CASE
+                            WHEN m.psa_mem_type = 'TM'
+                                AND reclassification.member_id_no IS NOT NULL
+                            THEN 'RM'
+                            ELSE m.psa_mem_type
+                        END AS membership_type_code,
+                        CASE
+                            WHEN prior_change.class_code IS NOT NULL THEN
+                                CASE prior_change.class_code
+                                    WHEN 'TORETD' THEN 'RETIRED'
+                                    WHEN 'TODECE' THEN 'DECEASED'
+                                    WHEN 'INTOAC' THEN 'ACTIVE'
+                                    WHEN 'ACTOIN' THEN 'INACTIVE'
+                                END
+                            WHEN future_change.class_code IS NOT NULL THEN
+                                CASE future_change.class_code
+                                    WHEN 'TORETD' THEN 'ACTIVE'
+                                    WHEN 'TODECE' THEN 'ACTIVE'
+                                    WHEN 'INTOAC' THEN 'INACTIVE'
+                                    WHEN 'ACTOIN' THEN 'ACTIVE'
+                                END
+                            ELSE UPPER(LTRIM(RTRIM(COALESCE(m.mem_stat, ''))))
+                        END AS report_status
+                    FROM member AS m WITH (NOLOCK)
+                    LEFT JOIN month_reclassification AS reclassification
+                        ON reclassification.member_id_no = m.member_id_no
+                    LEFT JOIN prior_status_change AS prior_change
+                        ON prior_change.member_id_no = m.member_id_no
+                    LEFT JOIN future_status_change AS future_change
+                        ON future_change.member_id_no = m.member_id_no
+                    WHERE m.psa_mem_type IN ('EM', 'HM', 'LM', 'RM', 'TM')
+                    AND m.mem_last_name NOT IN ('Invalid', 'TEST')
+                    AND m.psa_chapter_code <> '-'
+                ),
+                qualifying_payments AS (
+                    SELECT pi.member_id_no
+                    FROM payment_items AS pi WITH (NOLOCK)
+                    INNER JOIN payments AS p WITH (NOLOCK)
+                        ON p.payment_ref_no = pi.payment_ref_no
+                    WHERE pi.tran_code = 'MEMF'
+                    AND pi.fiscal_year = ?
+                    AND pi.stat = 1
+                    AND p.payment_date < ?
+                    GROUP BY pi.member_id_no
+                    HAVING SUM(pi.amount_due) >= 4300
+                )
+                SELECT
+                    mb.membership_type_code,
+                    SUM(CASE
+                        WHEN mb.report_status = 'ACTIVE'
+                            AND qp.member_id_no IS NOT NULL
+                        THEN 1 ELSE 0
+                    END) AS active_good_standing,
+                    SUM(CASE
+                        WHEN mb.report_status = 'ACTIVE'
+                            AND qp.member_id_no IS NULL
+                        THEN 1 ELSE 0
+                    END) AS active_delinquent,
+                    SUM(CASE
+                        WHEN mb.report_status = 'RETIRED'
+                        THEN 1 ELSE 0
+                    END) AS retired,
+                    SUM(CASE
+                        WHEN mb.report_status = 'DECEASED'
+                        THEN 1 ELSE 0
+                    END) AS deceased,
+                    SUM(CASE
+                        WHEN mb.report_status = 'INACTIVE'
+                        THEN 1 ELSE 0
+                    END) AS inactive,
+                    SUM(CASE
+                        WHEN mb.report_status IN ('ACTIVE', 'RETIRED', 'DECEASED', 'INACTIVE')
+                        THEN 1 ELSE 0
+                    END) AS total
+                FROM member_base AS mb
+                LEFT JOIN qualifying_payments AS qp
+                    ON qp.member_id_no = mb.member_id_no
+                GROUP BY mb.membership_type_code
+                ORDER BY CASE mb.membership_type_code
+                    WHEN 'EM' THEN 1
+                    WHEN 'HM' THEN 2
+                    WHEN 'LM' THEN 3
+                    WHEN 'RM' THEN 4
+                    WHEN 'TM' THEN 5
+                    ELSE 6
+                END
+            SQL,
+            [
+                $monthStart->toDateString(),
+                $nextMonthStart->toDateString(),
+                $nextMonthStart->toDateString(),
+                $nextMonthStart->toDateString(),
+                $fiscalYear,
+                $paymentCutoff->toDateString(),
+            ]
+        );
+
+        $typeLabels = [
+            'EM' => 'Emeritus Member',
+            'HM' => 'Honorary Member',
+            'LM' => 'Life Member',
+            'RM' => 'Regular Member',
+            'TM' => 'Trainee Member',
+        ];
+        $rowsByType = collect($rows)->keyBy('membership_type_code');
+        $this->membershipStatus = collect($typeLabels)
+            ->map(fn (string $name, string $code) => [
+                'code' => $code,
+                'name' => $name,
+                'active_delinquent' => (int) ($rowsByType->get($code)->active_delinquent ?? 0),
+                'active_good_standing' => (int) ($rowsByType->get($code)->active_good_standing ?? 0),
+                'retired' => (int) ($rowsByType->get($code)->retired ?? 0),
+                'deceased' => (int) ($rowsByType->get($code)->deceased ?? 0),
+                'inactive' => (int) ($rowsByType->get($code)->inactive ?? 0),
+                'total' => (int) ($rowsByType->get($code)->total ?? 0),
+            ])
+            ->values()
+            ->all();
+
+        $columns = [
+            'active_delinquent',
+            'active_good_standing',
+            'retired',
+            'deceased',
+            'inactive',
+            'total',
+        ];
+        $this->statusTotals = array_fill_keys($columns, 0);
+
+        foreach ($this->membershipStatus as $row) {
+            foreach ($columns as $column) {
+                $this->statusTotals[$column] += $row[$column];
+            }
+        }
+
+        $denominator = $this->statusTotals['total'];
+        $this->statusPercentages = array_map(
+            fn (string $column): float => $denominator > 0
+                ? ($this->statusTotals[$column] / $denominator) * 100
+                : 0,
+            $columns
+        );
+        $this->statusPercentages = array_combine($columns, $this->statusPercentages);
+    }
+
+    protected function loadReclassification(Carbon $from, Carbon $to): void
+    {
+        $classLabels = [
+            'TMTORM' => 'Trainee to Regular',
+            'TORETD' => 'Member to Retired',
+            'TODECE' => 'Member to Deceased',
+            'INTOAC' => 'Inactive to Active',
+            'ACTOIN' => 'Active to Inactive',
+        ];
+
+        $this->reclassification = DB::connection('sqlsrv')
+            ->table('member_classification')
+            ->selectRaw('class_code, COUNT(*) AS total_count')
+            ->where('class_date', '>=', $from->toDateString())
+            ->where('class_date', '<', $to->toDateString())
+            ->groupBy('class_code')
+            ->orderByDesc('total_count')
+            ->get()
+            ->map(fn ($row) => [
+                'class_code' => $row->class_code ?: 'Unspecified',
+                'class_label' => $classLabels[$row->class_code] ?? null,
+                'total_count' => (int) $row->total_count,
+            ])
+            ->all();
+
+        $this->reclassificationTotal = (int) collect($this->reclassification)->sum('total_count');
+    }
+}

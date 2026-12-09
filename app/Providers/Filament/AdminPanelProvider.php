@@ -11,6 +11,8 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use App\Filament\Resources\Members\MemberResource;
+use Filament\Navigation\NavigationItem;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -39,6 +41,15 @@ class AdminPanelProvider extends PanelProvider
                 'Reports',
                 'Printing',
                 'Administration',
+            ])
+
+            ->navigationItems([
+                NavigationItem::make('Create Member')
+                    ->url(fn (): string => MemberResource::getUrl('create'))
+                    ->icon('heroicon-o-user-plus')
+                    ->group('Membership')
+                    ->sort(1)
+                    ->visible(fn (): bool => auth()->user()?->can('members_create') ?? false),
             ])
 
             ->renderHook(

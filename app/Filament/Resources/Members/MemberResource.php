@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Members;
 
+use App\Filament\Resources\Members\Pages\CreateMember;
 use App\Filament\Resources\Members\Pages\ListMembers;
 use App\Filament\Resources\Members\Pages\ViewMember;
 use App\Filament\Resources\Members\Schemas\MemberForm;
@@ -91,6 +92,7 @@ class MemberResource extends Resource
     {
         return [
             'index' => ListMembers::route('/'),
+            'create' => CreateMember::route('/create'),
             'view' => ViewMember::route('/{record}'),
         ];
     }

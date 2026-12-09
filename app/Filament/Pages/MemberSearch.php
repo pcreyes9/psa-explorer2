@@ -20,6 +20,8 @@ class MemberSearch extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-magnifying-glass';
 
+    protected static ?int $navigationSort = 2;
+
     public ?string $searchInput = '';
 
     public static function getNavigationGroup(): ?string
@@ -31,6 +33,7 @@ class MemberSearch extends Page implements HasTable
     {
         return 'Member Search';
     }
+
 
     public function searchMembers(): void
     {

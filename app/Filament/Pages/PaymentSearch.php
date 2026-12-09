@@ -96,6 +96,21 @@ class PaymentSearch extends Page
                 'remarks',
             ])
             ->with([
+                'member' => function ($query) {
+                    $query->select([
+                        'member_id_no',
+                        'mem_last_name',
+                        'mem_first_name',
+                        'psa_mem_type',
+                        'psa_chapter_code',
+                    ]);
+                },
+                'member.chapter' => function ($query) {
+                    $query->select([
+                        'psa_chapter_code',
+                        'psa_chapter_desc',
+                    ]);
+                },
                 'paymentItems' => function ($query) {
                     $query->select([
                         'payment_ref_no',

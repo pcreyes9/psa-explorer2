@@ -166,95 +166,132 @@
             >
                 <div
                     x-transition.scale
-                    class="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900"
+                    class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900"
                 >
-                    <div class="flex items-center justify-between border-b px-6 py-4 dark:border-gray-700">
-                        <h2 class="text-xl font-bold">Payment Details</h2>
-                        <button type="button" @click="open = false" class="text-2xl text-gray-500 hover:text-red-600">×</button>
+                    <div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-gray-800">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-900 dark:text-white">Payment Details</h2>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                Reference <span class="font-medium text-gray-700 dark:text-gray-200" x-text="payment?.payment_ref_no || '—'"></span>
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            @click="open = false"
+                            class="rounded-lg p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                            aria-label="Close payment details"
+                        >×</button>
                     </div>
 
-                    <div class="flex-1 overflow-y-auto p-6">
-                        <div class="grid grid-cols-2 gap-4 text-sm">
-                            <div>
-                                <div class="text-gray-500">Payment Date</div>
-                                <div class="font-semibold" x-text="formatDate(payment?.payment_date)"></div>
-                            </div>
-                            <div>
-                                <div class="text-gray-500">Reference No.</div>
-                                <div class="font-semibold" x-text="payment?.payment_ref_no || '—'"></div>
-                            </div>
-                            <div>
-                                <div class="text-gray-500">OR Number</div>
-                                <div class="font-semibold" x-text="payment?.or_no || '—'"></div>
-                            </div>
-                            <div>
-                                <div class="text-gray-500">Payment Type</div>
-                                <div class="font-semibold" x-text="payment?.payment_type || '—'"></div>
-                            </div>
+                    <div class="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
+                        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                            <section class="rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                                <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Member</h3>
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Name</div>
+                                        <div
+                                            class="mt-1 font-semibold text-gray-900 dark:text-white"
+                                            x-text="payment?.member ? [payment.member.mem_last_name, payment.member.mem_first_name].filter(Boolean).join(', ') || '—' : payment?.payment_name || '—'"
+                                        ></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Membership Type</div>
+                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.member?.psa_mem_type || '—'"></div>
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">PSA ID</div>
+                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.member_id_no || '—'"></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Chapter</div>
+                                        <div
+                                            class="mt-1 font-semibold text-gray-900 dark:text-white"
+                                            x-text="payment?.member?.chapter?.psa_chapter_desc || payment?.member?.psa_chapter_code || '—'"
+                                        ></div>
+                                    </div>
+                                </div>
+                            </section>
 
-                            <div>
-                                <div class="text-gray-500">Payment Discount</div>
-                                <div class="font-semibold" x-text="formatPaymentDiscount(payment)"></div>
-                            </div>
-
-                            <div>
-                                <div class="text-gray-500">20% Discount</div>
-                                <div class="font-semibold" x-text="hasTwentyPercentDiscount(payment) ? 'Yes' : 'No'"></div>
-                            </div>
-                            <div>
-                                <div class="text-gray-500">PSA ID</div>
-                                <div class="font-semibold" x-text="payment?.member_id_no || '—'"></div>
-                            </div>
-                            <div>
-                                <div class="text-gray-500">Processed By</div>
-                                <div class="font-semibold" x-text="payment?.userid || '—'"></div>
-                            </div>
+                            <section class="rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                                <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Payment</h3>
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Payment Date</div>
+                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="formatDate(payment?.payment_date)"></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">OR Number</div>
+                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.or_no || '—'"></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Payment Type</div>
+                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.payment_type || '—'"></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Processed By</div>
+                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.userid || '—'"></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Payment Discount</div>
+                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="formatPaymentDiscount(payment)"></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">20% Discount</div>
+                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="hasTwentyPercentDiscount(payment) ? 'Yes' : 'No'"></div>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
 
-                        <hr class="my-6">
-                        <h3 class="mb-3 text-lg font-bold">Payment Breakdown</h3>
-
-                        <div class="max-h-80 overflow-y-auto rounded-lg border dark:border-gray-700">
-                            <table class="w-full text-sm">
-                                <thead class="sticky top-0 z-10 bg-gray-100 dark:bg-gray-800">
-                                    <tr>
-                                        <th class="p-3 text-left">Description</th>
-                                        <th class="p-3 text-center">Fiscal Year</th>
-                                        <th class="p-3 text-left">Transaction Code</th>
-                                        <th class="p-3 text-right">Amount</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <template x-for="item in (payment?.payment_items ?? [])" :key="item.item_code + '-' + item.fiscal_year + '-' + item.tran_code">
-                                        <tr class="border-t dark:border-gray-700">
-                                            <td class="p-3" x-text="item.transaction_type_item?.item_details || item.item_code || '—'"></td>
-                                            <td class="p-3 text-center" x-text="item.transaction_type_item?.fiscal_year || item.fiscal_year || '—'"></td>
-                                            <td class="p-3" x-text="item.tran_code || '—'"></td>
-                                            <td class="p-3 text-right" x-text="'₱' + formatAmount(item.amount_due)"></td>
+                        <section>
+                            <div class="mb-3 flex items-center justify-between">
+                                <h3 class="text-base font-semibold text-gray-900 dark:text-white">Payment Breakdown</h3>
+                                <span class="text-sm text-gray-500 dark:text-gray-400" x-text="`${(payment?.payment_items ?? []).length} items`"></span>
+                            </div>
+                            <div class="max-h-80 overflow-auto rounded-xl border border-gray-200 dark:border-gray-700">
+                                <table class="w-full min-w-[600px] text-sm">
+                                    <thead class="sticky top-0 z-10 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                                        <tr>
+                                            <th class="p-3 text-left">Description</th>
+                                            <th class="p-3 text-center">Fiscal Year</th>
+                                            <th class="p-3 text-left">Transaction Code</th>
+                                            <th class="p-3 text-right">Amount</th>
                                         </tr>
-                                    </template>
-                                    <tr x-show="!(payment?.payment_items ?? []).length">
-                                        <td colspan="4" class="p-6 text-center text-gray-500">No payment items found.</td>
-                                    </tr>
-                                </tbody>
-                                <tfoot>
-                                    <tr class="border-t bg-gray-50 font-bold dark:border-gray-700 dark:bg-gray-800">
-                                        <td colspan="3" class="p-3 text-right">TOTAL</td>
-                                        <td class="p-3 text-right" x-text="'₱' + formatAmount(payment?.payment_total_amt)"></td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                        <template x-for="item in (payment?.payment_items ?? [])" :key="item.item_code + '-' + item.fiscal_year + '-' + item.tran_code">
+                                            <tr class="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/60">
+                                                <td class="p-3 text-gray-900 dark:text-white" x-text="item.transaction_type_item?.item_details || item.item_code || '—'"></td>
+                                                <td class="p-3 text-center text-gray-600 dark:text-gray-300" x-text="item.transaction_type_item?.fiscal_year || item.fiscal_year || '—'"></td>
+                                                <td class="p-3 text-gray-600 dark:text-gray-300" x-text="item.tran_code || '—'"></td>
+                                                <td class="p-3 text-right font-medium text-gray-900 dark:text-white" x-text="'₱' + formatAmount(item.amount_due)"></td>
+                                            </tr>
+                                        </template>
+                                        <tr x-show="!(payment?.payment_items ?? []).length">
+                                            <td colspan="4" class="p-8 text-center text-gray-500 dark:text-gray-400">No payment items found.</td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="border-t border-gray-200 bg-gray-50 font-bold dark:border-gray-700 dark:bg-gray-800">
+                                            <td colspan="3" class="p-3 text-right text-gray-700 dark:text-gray-200">TOTAL</td>
+                                            <td class="p-3 text-right text-gray-900 dark:text-white" x-text="'₱' + formatAmount(payment?.payment_total_amt)"></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </section>
 
-                        <div class="mt-6">
-                            <div class="font-semibold">Remarks</div>
-                            <div class="mt-2 text-gray-600 dark:text-gray-300" x-text="payment?.remarks || 'None'"></div>
-                        </div>
+                        <section class="rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+                            <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Remarks</h3>
+                            <p class="mt-2 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300" x-text="payment?.remarks || 'None'"></p>
+                        </section>
                     </div>
 
-                    <div class="flex justify-end border-t bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-800">
-                        <button type="button" @click="open = false" class="rounded-lg bg-gray-700 px-5 py-2 text-white hover:bg-gray-800">Close</button>
+                    <div class="flex justify-end border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-800">
+                        <button type="button" @click="open = false" class="rounded-lg bg-gray-800 px-5 py-2 text-sm font-medium text-white transition hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600">Close</button>
                     </div>
+
                 </div>
             </div>
         </div>

@@ -323,7 +323,7 @@ class ViewMember extends ViewRecord
                 'pi.fiscal_year',
                 'pi.item_code',
             ])
-            ->selectRaw('SUM(COALESCE(pi.amount_paid, pi.amount_due)) AS total_paid')
+            ->selectRaw('SUM(pi.amount_due) AS total_paid')
             ->groupBy('pi.tran_code', 'pi.fiscal_year', 'pi.item_code')
             ->get()
             ->keyBy(

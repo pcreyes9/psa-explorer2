@@ -11,7 +11,7 @@
                     <th class="p-3 text-left">Item Code</th>
                     <th class="p-3 text-left">Description</th>
                     <th class="p-3 text-right">Amount Due</th>
-                    <th class="p-3 text-right">Paid</th>
+                    {{-- <th class="p-3 text-right">Paid</th> --}}
                     <th class="p-3 text-right">Remaining</th>
                 </tr>
             </thead>
@@ -33,16 +33,16 @@
                         <td class="p-3 text-right whitespace-nowrap">
                             ₱{{ number_format((float) $payment->amount_due, 2) }}
                         </td>
-                        <td class="p-3 text-right whitespace-nowrap">
+                        {{-- <td class="p-3 text-right whitespace-nowrap">
                             ₱{{ number_format((float) $payment->amount_paid, 2) }}
-                        </td>
+                        </td> --}}
                         <td class="p-3 text-right font-semibold text-danger-600 whitespace-nowrap dark:text-danger-400">
                             ₱{{ number_format((float) $payment->balance, 2) }}
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="p-8 text-center text-gray-500">
+                        <td colspan="6" class="p-8 text-center text-gray-500">
                             No partial or incomplete payments found.
                         </td>
                     </tr>
@@ -55,9 +55,9 @@
                         <td class="p-3 text-right">
                             ₱{{ number_format(collect($incompletePayments)->sum('amount_due'), 2) }}
                         </td>
-                        <td class="p-3 text-right">
+                        {{-- <td class="p-3 text-right">
                             ₱{{ number_format(collect($incompletePayments)->sum('amount_paid'), 2) }}
-                        </td>
+                        </td> --}}
                         <td class="p-3 text-right text-danger-600 dark:text-danger-400">
                             ₱{{ number_format(collect($incompletePayments)->sum('balance'), 2) }}
                         </td>
