@@ -58,7 +58,7 @@ class SecretaryReport extends Page
 
         $reportMonthStart = Carbon::createFromFormat('Y-m', $this->reportMonth)->startOfMonth();
         $reportMonthEnd = $reportMonthStart->copy()->addMonth();
-        $paymentCutoff = $reportMonthStart->copy()->subMonth()->startOfMonth();
+        $paymentCutoff = $reportMonthEnd;
         $this->qualifiedFiscalYear = $reportMonthStart->month >= 10
             ? $reportMonthStart->year + 1
             : $reportMonthStart->year;
@@ -122,6 +122,7 @@ class SecretaryReport extends Page
                 member_base AS (
                     SELECT
                         m.member_id_no,
+                        m.mem_dbfstat,
                         CASE
                             WHEN m.psa_mem_type = 'TM'
                                 AND reclassification.member_id_no IS NOT NULL
@@ -157,19 +158,40 @@ class SecretaryReport extends Page
                     AND m.psa_chapter_code <> '-'
                 ),
                 qualifying_payments AS (
-                    SELECT pi.member_id_no
-                    FROM payment_items AS pi WITH (NOLOCK)
+                    SELECT mb.member_id_no
+                    FROM member_base AS mb
+                    INNER JOIN payment_items AS pi WITH (NOLOCK)
+                        ON pi.member_id_no = mb.member_id_no
                     INNER JOIN payments AS p WITH (NOLOCK)
                         ON p.payment_ref_no = pi.payment_ref_no
                     WHERE pi.tran_code = 'MEMF'
                     AND pi.fiscal_year = ?
                     AND pi.stat = 1
                     AND p.payment_date < ?
-                    GROUP BY pi.member_id_no
-                    HAVING SUM(pi.amount_due) >= 4300
+                    GROUP BY mb.member_id_no, mb.membership_type_code, mb.mem_dbfstat
+                    HAVING SUM(pi.amount_due) >= CASE
+                        WHEN mb.membership_type_code = 'RM' AND mb.mem_dbfstat = 1 THEN 4000
+                        WHEN mb.membership_type_code = 'RM' THEN 4300
+                        WHEN mb.membership_type_code = 'LM' AND mb.mem_dbfstat = 1 THEN 750
+                        WHEN mb.membership_type_code = 'LM' THEN 1050
+                        WHEN mb.membership_type_code = 'TM' THEN 3800
+                        ELSE 4300
+                    END
                 )
                 SELECT
                     mb.membership_type_code,
+                    SUM(CASE
+                        WHEN mb.report_status = 'ACTIVE'
+                            AND qp.member_id_no IS NOT NULL
+                            AND mb.mem_dbfstat = 1
+                        THEN 1 ELSE 0
+                    END) AS active_good_standing_dbf,
+                    SUM(CASE
+                        WHEN mb.report_status = 'ACTIVE'
+                            AND qp.member_id_no IS NOT NULL
+                            AND (mb.mem_dbfstat IS NULL OR mb.mem_dbfstat <> 1)
+                        THEN 1 ELSE 0
+                    END) AS active_good_standing_non_dbf,
                     SUM(CASE
                         WHEN mb.report_status = 'ACTIVE'
                             AND qp.member_id_no IS NOT NULL
@@ -231,8 +253,10 @@ class SecretaryReport extends Page
             ->map(fn (string $name, string $code) => [
                 'code' => $code,
                 'name' => $name,
-                'active_delinquent' => (int) ($rowsByType->get($code)->active_delinquent ?? 0),
+                'active_good_standing_dbf' => (int) ($rowsByType->get($code)->active_good_standing_dbf ?? 0),
+                'active_good_standing_non_dbf' => (int) ($rowsByType->get($code)->active_good_standing_non_dbf ?? 0),
                 'active_good_standing' => (int) ($rowsByType->get($code)->active_good_standing ?? 0),
+                'active_delinquent' => (int) ($rowsByType->get($code)->active_delinquent ?? 0),
                 'retired' => (int) ($rowsByType->get($code)->retired ?? 0),
                 'deceased' => (int) ($rowsByType->get($code)->deceased ?? 0),
                 'inactive' => (int) ($rowsByType->get($code)->inactive ?? 0),
@@ -240,10 +264,12 @@ class SecretaryReport extends Page
             ])
             ->values()
             ->all();
-
+ 
         $columns = [
             'active_delinquent',
             'active_good_standing',
+            'active_good_standing_dbf',
+            'active_good_standing_non_dbf',
             'retired',
             'deceased',
             'inactive',

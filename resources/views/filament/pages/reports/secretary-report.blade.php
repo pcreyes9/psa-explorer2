@@ -7,7 +7,7 @@
         $reportMonthStart = \Illuminate\Support\Carbon::createFromFormat('Y-m', $reportMonth)->startOfMonth();
         $reclassificationStart = $reportMonthStart;
         $reclassificationEnd = $reportMonthStart->copy()->addMonth()->subDay();
-        $paymentCutoff = $reportMonthStart->copy()->subMonth()->startOfMonth();
+        $paymentCutoff = $reportMonthStart->copy()->addMonth();
     @endphp
 
     <form wire:submit="generateReport" class="mb-6">
@@ -123,7 +123,7 @@
                     </tr>
                     <tr class="border-t border-gray-200 dark:border-gray-700">
                         <th scope="col" class="p-3 text-right">Delinquent</th>
-                        <th scope="col" class="p-3 text-right">In Good Standing</th>
+                        <th scope="col" class="p-3 text-right">Good Standing</th>
                         <th scope="col" class="p-3 text-right">Retired</th>
                         <th scope="col" class="p-3 text-right">Inactive</th>
                         <th scope="col" class="p-3 text-right">Deceased</th>
@@ -137,7 +137,10 @@
                                 <span class="ml-1 text-xs font-normal text-gray-500">({{ $row['code'] }})</span>
                             </th>
                             <td class="p-3 text-right tabular-nums">{{ number_format($row['active_delinquent']) }}</td>
-                            <td class="p-3 text-right text-success-700 tabular-nums dark:text-success-300">{{ number_format($row['active_good_standing']) }}</td>
+                            <td class="p-3 text-right text-success-700 dark:text-success-300">
+                                <div class="font-medium tabular-nums">{{ number_format($row['active_good_standing']) }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">DBF: {{ number_format($row['active_good_standing_dbf']) }} / Non-DBF: {{ number_format($row['active_good_standing_non_dbf']) }}</div>
+                            </td>
                             <td class="p-3 text-right tabular-nums">{{ number_format($row['retired']) }}</td>
                             <td class="p-3 text-right tabular-nums">{{ number_format($row['inactive']) }}</td>
                             <td class="p-3 text-right tabular-nums">{{ number_format($row['deceased']) }}</td>
@@ -149,7 +152,10 @@
                     <tr>
                         <th scope="row" class="p-3 text-left">Subtotal</th>
                         <td class="p-3 text-right tabular-nums">{{ number_format($statusTotals['active_delinquent'] ?? 0) }}</td>
-                        <td class="p-3 text-right text-success-700 tabular-nums dark:text-success-300">{{ number_format($statusTotals['active_good_standing'] ?? 0) }}</td>
+                        <td class="p-3 text-right text-success-700 dark:text-success-300">
+                            <div class="font-medium tabular-nums">{{ number_format($statusTotals['active_good_standing'] ?? 0) }}</div>
+                            <div class="text-xs font-normal text-gray-500 dark:text-gray-400">DBF: {{ number_format($statusTotals['active_good_standing_dbf'] ?? 0) }} / Non-DBF: {{ number_format($statusTotals['active_good_standing_non_dbf'] ?? 0) }}</div>
+                        </td>
                         <td class="p-3 text-right tabular-nums">{{ number_format($statusTotals['retired'] ?? 0) }}</td>
                         <td class="p-3 text-right tabular-nums">{{ number_format($statusTotals['inactive'] ?? 0) }}</td>
                         <td class="p-3 text-right tabular-nums">{{ number_format($statusTotals['deceased'] ?? 0) }}</td>

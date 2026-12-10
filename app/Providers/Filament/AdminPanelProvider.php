@@ -38,8 +38,8 @@ class AdminPanelProvider extends PanelProvider
                 'Membership',
                 'Payments',
                 'Continuing Medical Education',
-                'Reports',
                 'Printing',
+                'Reports',
                 'Administration',
             ])
 
