@@ -44,6 +44,13 @@ class PaymentCollectionReport extends Page
         $this->generateReport();
     }
 
+
+    public function applyQuickRange(string $fromDate, string $toDate): void
+    {
+        $this->fromDate = $fromDate;
+        $this->toDate = $toDate;
+        $this->generateReport();
+    }
     public function generateReport(): void
     {
         $this->validate([

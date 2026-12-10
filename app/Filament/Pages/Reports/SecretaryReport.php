@@ -3,10 +3,13 @@
 namespace App\Filament\Pages\Reports;
 
 use BackedEnum;
+use App\Exports\SecretaryChapterMembershipStatusExport;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Filament\Actions\Action;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 class SecretaryReport extends Page
 {
@@ -27,6 +30,7 @@ class SecretaryReport extends Page
     public string $reportMonth = '';
 
     public array $membershipStatus = [];
+    public array $chapterMembershipStatus = [];
 
     public array $statusTotals = [];
 
@@ -35,9 +39,26 @@ class SecretaryReport extends Page
     public array $reclassification = [];
 
     public int $reclassificationTotal = 0;
+    public int $newMembersCount = 0;
 
 
     public int $qualifiedFiscalYear = 2027;
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('exportChapterMembershipStatus')
+                ->label('Export Chapter Membership Status')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
+                ->action(fn () => Excel::download(
+                    new SecretaryChapterMembershipStatusExport(
+                        $this->chapterMembershipStatus,
+                        $this->reportMonth
+                    ),
+                    "Secretary Chapter Membership Status {$this->reportMonth}.xlsx"
+                )),
+        ];
+    }
 
     public function mount(): void
     {
@@ -70,6 +91,7 @@ class SecretaryReport extends Page
             $this->qualifiedFiscalYear
         );
         $this->loadReclassification($reportMonthStart, $reportMonthEnd);
+        $this->loadNewMembersCount($reportMonthStart, $reportMonthEnd);
     }
 
     protected function loadMembershipStatus(
@@ -123,6 +145,7 @@ class SecretaryReport extends Page
                     SELECT
                         m.member_id_no,
                         m.mem_dbfstat,
+                        m.psa_chapter_code AS chapter_code,
                         CASE
                             WHEN m.psa_mem_type = 'TM'
                                 AND reclassification.member_id_no IS NOT NULL
@@ -179,6 +202,8 @@ class SecretaryReport extends Page
                     END
                 )
                 SELECT
+                    mb.chapter_code,
+                    COALESCE(NULLIF(ch.psa_chapter_desc, ''), mb.chapter_code) AS chapter_name,
                     mb.membership_type_code,
                     SUM(CASE
                         WHEN mb.report_status = 'ACTIVE'
@@ -221,15 +246,18 @@ class SecretaryReport extends Page
                 FROM member_base AS mb
                 LEFT JOIN qualifying_payments AS qp
                     ON qp.member_id_no = mb.member_id_no
-                GROUP BY mb.membership_type_code
-                ORDER BY CASE mb.membership_type_code
-                    WHEN 'EM' THEN 1
-                    WHEN 'HM' THEN 2
-                    WHEN 'LM' THEN 3
-                    WHEN 'RM' THEN 4
-                    WHEN 'TM' THEN 5
-                    ELSE 6
-                END
+                LEFT JOIN chapters AS ch WITH (NOLOCK)
+                    ON ch.psa_chapter_code = mb.chapter_code
+                GROUP BY mb.chapter_code, ch.psa_chapter_desc, mb.membership_type_code
+                ORDER BY mb.chapter_code,
+                    CASE mb.membership_type_code
+                        WHEN 'EM' THEN 1
+                        WHEN 'HM' THEN 2
+                        WHEN 'LM' THEN 3
+                        WHEN 'RM' THEN 4
+                        WHEN 'TM' THEN 5
+                        ELSE 6
+                    END
             SQL,
             [
                 $monthStart->toDateString(),
@@ -248,7 +276,55 @@ class SecretaryReport extends Page
             'RM' => 'Regular Member',
             'TM' => 'Trainee Member',
         ];
-        $rowsByType = collect($rows)->keyBy('membership_type_code');
+        $sumColumns = [
+            'active_good_standing_dbf',
+            'active_good_standing_non_dbf',
+            'active_good_standing',
+            'active_delinquent',
+            'retired',
+            'deceased',
+            'inactive',
+            'total',
+        ];
+        $rowsByType = collect($rows)
+            ->groupBy('membership_type_code')
+            ->map(fn ($typeRows) => (object) collect($sumColumns)
+                ->mapWithKeys(fn (string $column) => [$column => $typeRows->sum($column)])
+                ->all());
+
+        $this->chapterMembershipStatus = collect($rows)
+            ->groupBy('chapter_code')
+            ->map(function ($chapterRows) use ($typeLabels): array {
+                $firstRow = $chapterRows->first();
+                $rowsByChapterType = $chapterRows->keyBy('membership_type_code');
+
+                return [
+                    'code' => (string) $firstRow->chapter_code,
+                    'name' => (string) $firstRow->chapter_name,
+                    'membership_types' => collect($typeLabels)
+                        ->map(function (string $name, string $code) use ($rowsByChapterType): array {
+                            $row = $rowsByChapterType->get($code);
+
+                            return [
+                                'code' => $code,
+                                'name' => $name,
+                                'active_good_standing_dbf' => (int) ($row->active_good_standing_dbf ?? 0),
+                                'active_good_standing_non_dbf' => (int) ($row->active_good_standing_non_dbf ?? 0),
+                                'active_good_standing' => (int) ($row->active_good_standing ?? 0),
+                                'active_delinquent' => (int) ($row->active_delinquent ?? 0),
+                                'retired' => (int) ($row->retired ?? 0),
+                                'deceased' => (int) ($row->deceased ?? 0),
+                                'inactive' => (int) ($row->inactive ?? 0),
+                                'total' => (int) ($row->total ?? 0),
+                            ];
+                        })
+                        ->values()
+                        ->all(),
+                ];
+            })
+            ->values()
+            ->all();
+
         $this->membershipStatus = collect($typeLabels)
             ->map(fn (string $name, string $code) => [
                 'code' => $code,
@@ -319,5 +395,17 @@ class SecretaryReport extends Page
             ->all();
 
         $this->reclassificationTotal = (int) collect($this->reclassification)->sum('total_count');
+    }
+
+    protected function loadNewMembersCount(Carbon $from, Carbon $to): void
+    {
+        $this->newMembersCount = DB::connection('sqlsrv')
+            ->table('member')
+            ->where('datejoin', '>=', $from->toDateString())
+            ->where('datejoin', '<', $to->toDateString())
+            ->whereIn('psa_mem_type', ['EM', 'HM', 'LM', 'RM', 'TM'])
+            ->whereNotIn('mem_last_name', ['Invalid', 'TEST'])
+            ->where('psa_chapter_code', '<>', '-')
+            ->count();
     }
 }

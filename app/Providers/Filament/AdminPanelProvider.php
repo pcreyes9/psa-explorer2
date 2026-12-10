@@ -92,6 +92,7 @@ class AdminPanelProvider extends PanelProvider
             )
 
             ->widgets([
+                \App\Filament\Widgets\DashboardWelcome::class,
                 \App\Filament\Widgets\DashboardStats::class,
                 \App\Filament\Widgets\AnnualDuesChart::class,
                 \App\Filament\Widgets\RecentPayments::class,

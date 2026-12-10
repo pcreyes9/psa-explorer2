@@ -1,46 +1,56 @@
 <x-filament-panels::page>
+    @php
+        $muted = 'text-gray-500 dark:text-gray-400';
+
+        $searchOptions = [
+            'payment_ref_no' => ['label' => 'Reference No.', 'icon' => 'heroicon-m-hashtag'],
+            'or_no'          => ['label' => 'OR Number',     'icon' => 'heroicon-m-receipt-percent'],
+            'member_id_no'   => ['label' => 'PSA ID Number', 'icon' => 'heroicon-m-identification'],
+            'last_name'      => ['label' => 'Last Name',     'icon' => 'heroicon-m-user'],
+        ];
+    @endphp
+
+    {{-- Search --}}
     <x-filament::section>
         <x-slot name="heading">Payment Search</x-slot>
-        <x-slot name="description">Search payments by selecting one search criterion below.</x-slot>
+        <x-slot name="description">Pick a search criterion, then enter a value.</x-slot>
 
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div>
-                <label class="mb-3 block text-sm font-medium">Search By</label>
-                <div class="grid grid-cols-2 gap-3">
-                    <label class="flex cursor-pointer items-center gap-2">
-                        <input type="radio" wire:model.live="searchBy" value="payment_ref_no">
-                        <span>Reference Number</span>
-                    </label>
-                    <label class="flex cursor-pointer items-center gap-2">
-                        <input type="radio" wire:model.live="searchBy" value="or_no">
-                        <span>OR Number</span>
-                    </label>
-                    <label class="flex cursor-pointer items-center gap-2">
-                        <input type="radio" wire:model.live="searchBy" value="member_id_no">
-                        <span>PSA ID Number</span>
-                    </label>
-                    <label class="flex cursor-pointer items-center gap-2">
-                        <input type="radio" wire:model.live="searchBy" value="last_name">
-                        <span>Last Name</span>
-                    </label>
+        <div class="space-y-4">
+            <x-filament::tabs label="Search by">
+                @foreach ($searchOptions as $key => $option)
+                    <x-filament::tabs.item
+                        :active="$searchBy === $key"
+                        :icon="$option['icon']"
+                        wire:click="selectSearchBy('{{ $key }}')"
+                        wire:key="search-by-{{ $key }}"
+                    >
+                        {{ $option['label'] }}
+                    </x-filament::tabs.item>
+                @endforeach
+            </x-filament::tabs>
+
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+                <div class="w-full sm:flex-1">
+                    <x-filament::input.wrapper
+                        prefix-icon="heroicon-m-magnifying-glass"
+                        :valid="! $errors->has('searchValue')"
+                    >
+                        <x-filament::input
+                            wire:model="searchValue"
+                            wire:keydown.enter="search"
+                            placeholder="{{ $this->searchPlaceholder }}"
+                            aria-label="Search value"
+                        />
+                    </x-filament::input.wrapper>
+
+                    @error('searchValue')
+                        <p class="mt-1.5 text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                    @enderror
                 </div>
-            </div>
 
-            <div>
-                <x-filament::input.wrapper>
-                    <x-filament::input
-                        wire:model="searchValue"
-                        wire:keydown.enter="search"
-                        placeholder="{{ $this->searchPlaceholder }}"
-                    />
-                </x-filament::input.wrapper>
-
-                @error('searchValue')
-                    <p class="mt-1 text-sm text-danger-600">{{ $message }}</p>
-                @enderror
-
-                <div class="mt-5 flex justify-end gap-3">
+                <div class="flex items-center gap-3">
                     <x-filament::button
+                        type="button"
                         icon="heroicon-m-magnifying-glass"
                         wire:click="search"
                         wire:loading.attr="disabled"
@@ -48,13 +58,27 @@
                     >
                         Search
                     </x-filament::button>
+
                     <x-filament::button
+                        type="button"
                         color="gray"
+                        outlined
                         icon="heroicon-m-arrow-path"
                         wire:click="resetSearch"
                     >
                         Reset
                     </x-filament::button>
+
+                    <div
+                        wire:loading.flex.delay.shorter
+                        wire:target="search"
+                        style="display: none"
+                        role="status"
+                        aria-live="polite"
+                        class="items-center"
+                    >
+                        <x-filament::loading-indicator class="h-5 w-5" />
+                    </div>
                 </div>
             </div>
         </div>
@@ -64,6 +88,9 @@
         @php
             $results = $this->searchResults;
             $paymentsForModal = $results->values()->all();
+            $resultTotal = $results instanceof \Illuminate\Pagination\LengthAwarePaginator
+                ? $results->total()
+                : $results->count();
         @endphp
 
         <div
@@ -71,6 +98,11 @@
                 open: false,
                 payment: null,
                 payments: @js($paymentsForModal),
+
+                show(index) {
+                    this.payment = this.payments[index];
+                    this.open = true;
+                },
                 formatAmount(amount) {
                     return Number(amount ?? 0).toLocaleString('en-PH', {
                         minimumFractionDigits: 2,
@@ -108,192 +140,228 @@
 
                     return grossAmount > 0
                         && Math.round((grossAmount - discountedAmount) * 100) === Math.round(grossAmount * 20);
+                },
+
+                get memberFields() {
+                    const p = this.payment;
+                    const m = p?.member;
+                    const name = m ? [m.mem_last_name, m.mem_first_name].filter(Boolean).join(', ') : '';
+                    return [
+                        { label: 'Name', value: name || p?.payment_name || '—', wide: true },
+                        { label: 'PSA ID', value: p?.member_id_no || '—' },
+                        { label: 'Membership Type', value: m?.psa_mem_type || '—' },
+                        { label: 'Chapter', value: m?.chapter?.psa_chapter_desc || m?.psa_chapter_code || '—', wide: true },
+                    ];
+                },
+                get paymentFields() {
+                    const p = this.payment;
+                    return [
+                        { label: 'Payment Date', value: this.formatDate(p?.payment_date) },
+                        { label: 'OR Number', value: p?.or_no || '—' },
+                        { label: 'Payment Type', value: p?.payment_type || '—' },
+                        { label: 'Processed By', value: p?.userid || '—' },
+                        { label: 'Payment Discount', value: this.formatPaymentDiscount(p) },
+                        { label: '20% Discount', value: this.hasTwentyPercentDiscount(p) ? 'Yes' : 'No' },
+                    ];
+                },
+                get items() {
+                    return this.payment?.payment_items ?? [];
                 }
             }"
+            x-effect="document.body.classList.toggle('overflow-hidden', open)"
             @keydown.escape.window="open = false"
         >
+            {{-- Results --}}
             <x-filament::section>
                 <x-slot name="heading">Search Results</x-slot>
+                <x-slot name="description">
+                    {{ number_format($resultTotal) }} {{ \Illuminate\Support\Str::plural('payment', $resultTotal) }} found. Select a row to see its details.
+                </x-slot>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead class="border-b border-gray-200 dark:border-gray-700">
-                            <tr>
-                                <th class="p-3 text-left">Date</th>
-                                <th class="p-3 text-left">Reference No.</th>
-                                <th class="p-3 text-left">OR No.</th>
-                                <th class="p-3 text-left">PSA ID No.</th>
-                                <th class="p-3 text-left">Member Name</th>
-                                <th class="p-3 text-right">Amount</th>
-                                <th class="p-3 text-left">Payment Type</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                            @forelse ($results as $index => $payment)
-                                <tr
-                                    class="cursor-pointer transition-colors hover:bg-primary-50 dark:hover:bg-gray-800"
-                                    @click="payment = payments[{{ $index }}]; open = true"
-                                    title="Click to view payment details"
-                                >
-                                    <td class="p-3">{{ $payment->payment_date?->format('M d, Y') ?? '—' }}</td>
-                                    <td class="p-3">{{ $payment->payment_ref_no }}</td>
-                                    <td class="p-3">{{ $payment->or_no ?: '—' }}</td>
-                                    <td class="p-3">{{ $payment->member_id_no }}</td>
-                                    <td class="p-3">{{ $payment->payment_name ?: '—' }}</td>
-                                    <td class="p-3 text-right font-medium">₱{{ number_format((float) $payment->payment_total_amt, 2) }}</td>
-                                    <td class="p-3">{{ $payment->payment_type ?: '—' }}</td>
+                @if ($results->isNotEmpty())
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-xs uppercase tracking-wide {{ $muted }}">
+                                <tr class="border-b border-gray-200 dark:border-white/10">
+                                    <th scope="col" class="p-3 text-left">Date</th>
+                                    <th scope="col" class="p-3 text-left">Reference No.</th>
+                                    <th scope="col" class="p-3 text-left">OR No.</th>
+                                    <th scope="col" class="p-3 text-left">PSA ID No.</th>
+                                    <th scope="col" class="p-3 text-left">Member Name</th>
+                                    <th scope="col" class="p-3 text-right">Amount</th>
+                                    <th scope="col" class="p-3 text-left">Payment Type</th>
                                 </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="p-8 text-center text-gray-500">No payments found.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                                @foreach ($results as $index => $payment)
+                                    <tr
+                                        wire:key="payment-{{ $payment->payment_ref_no }}-{{ $index }}"
+                                        class="cursor-pointer transition-colors hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+                                        tabindex="0"
+                                        role="button"
+                                        aria-label="View details for payment {{ $payment->payment_ref_no }}"
+                                        @click="show({{ $loop->index }})"
+                                        @keydown.enter="show({{ $loop->index }})"
+                                    >
+                                        <td class="p-3 whitespace-nowrap {{ $muted }}">{{ $payment->payment_date?->format('M d, Y') ?? '—' }}</td>
+                                        <td class="p-3 font-medium text-gray-950 dark:text-white">{{ $payment->payment_ref_no }}</td>
+                                        <td class="p-3">{{ $payment->or_no ?: '—' }}</td>
+                                        <td class="p-3">{{ $payment->member_id_no }}</td>
+                                        <td class="p-3">{{ $payment->payment_name ?: '—' }}</td>
+                                        <td class="p-3 text-right font-medium tabular-nums text-gray-950 dark:text-white">
+                                            ₱{{ number_format((float) $payment->payment_total_amt, 2) }}
+                                        </td>
+                                        <td class="p-3">
+                                            @if ($payment->payment_type)
+                                                <x-filament::badge color="gray" size="sm" class="inline-flex">
+                                                    {{ $payment->payment_type }}
+                                                </x-filament::badge>
+                                            @else
+                                                —
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
 
-                @if ($results->hasPages())
-                    <div class="mt-4">{{ $results->links() }}</div>
+                    @if ($results->hasPages())
+                        <div class="mt-4">{{ $results->links() }}</div>
+                    @endif
+                @else
+                    <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 p-10 text-center dark:border-white/20">
+                        <x-filament::icon icon="heroicon-o-document-magnifying-glass" class="h-8 w-8 text-gray-400" />
+                        <p class="mt-3 font-medium text-gray-950 dark:text-white">No payments found</p>
+                        <p class="mt-1 text-sm {{ $muted }}">Check the value, or try a different search criterion.</p>
+                    </div>
                 @endif
             </x-filament::section>
 
+            {{-- Details modal --}}
             <div
                 x-show="open"
                 x-cloak
                 x-transition.opacity
                 @click.self="open = false"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/50 p-4 backdrop-blur-sm"
             >
                 <div
-                    x-transition.scale
-                    class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900"
+                    x-show="open"
+                    x-transition.scale.95
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="payment-modal-title"
+                    class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
                 >
-                    <div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-gray-800">
-                        <div>
-                            <h2 class="text-xl font-bold text-gray-900 dark:text-white">Payment Details</h2>
-                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                Reference <span class="font-medium text-gray-700 dark:text-gray-200" x-text="payment?.payment_ref_no || '—'"></span>
+                    {{-- Header --}}
+                    <div class="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-white/10">
+                        <div class="min-w-0">
+                            <h2 id="payment-modal-title" class="text-lg font-semibold tracking-tight text-gray-950 dark:text-white">
+                                Payment Details
+                            </h2>
+                            <p class="mt-1 truncate text-sm {{ $muted }}">
+                                Reference
+                                <span class="font-medium text-gray-700 dark:text-gray-200" x-text="payment?.payment_ref_no || '—'"></span>
                             </p>
                         </div>
                         <button
                             type="button"
                             @click="open = false"
-                            class="rounded-lg p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                            class="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-950 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
                             aria-label="Close payment details"
-                        >×</button>
+                        >
+                            <x-filament::icon icon="heroicon-m-x-mark" class="h-5 w-5" />
+                        </button>
                     </div>
 
+                    {{-- Body --}}
                     <div class="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
                         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                            <section class="rounded-xl border border-gray-200 p-5 dark:border-gray-700">
-                                <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Member</h3>
-                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Name</div>
-                                        <div
-                                            class="mt-1 font-semibold text-gray-900 dark:text-white"
-                                            x-text="payment?.member ? [payment.member.mem_last_name, payment.member.mem_first_name].filter(Boolean).join(', ') || '—' : payment?.payment_name || '—'"
-                                        ></div>
-                                    </div>
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Membership Type</div>
-                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.member?.psa_mem_type || '—'"></div>
-                                    </div>
-                                    <div class="sm:col-span-2">
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">PSA ID</div>
-                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.member_id_no || '—'"></div>
-                                    </div>
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Chapter</div>
-                                        <div
-                                            class="mt-1 font-semibold text-gray-900 dark:text-white"
-                                            x-text="payment?.member?.chapter?.psa_chapter_desc || payment?.member?.psa_chapter_code || '—'"
-                                        ></div>
-                                    </div>
-                                </div>
+                            <section class="rounded-xl p-5 ring-1 ring-gray-950/5 dark:ring-white/10">
+                                <h3 class="mb-4 text-xs font-semibold uppercase tracking-wide {{ $muted }}">Member</h3>
+                                <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <template x-for="field in memberFields" :key="field.label">
+                                        <div :class="field.wide ? 'sm:col-span-2' : ''">
+                                            <dt class="text-xs font-medium {{ $muted }}" x-text="field.label"></dt>
+                                            <dd class="mt-1 text-sm font-semibold text-gray-950 dark:text-white" x-text="field.value"></dd>
+                                        </div>
+                                    </template>
+                                </dl>
                             </section>
 
-                            <section class="rounded-xl border border-gray-200 p-5 dark:border-gray-700">
-                                <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Payment</h3>
-                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Payment Date</div>
-                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="formatDate(payment?.payment_date)"></div>
-                                    </div>
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">OR Number</div>
-                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.or_no || '—'"></div>
-                                    </div>
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Payment Type</div>
-                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.payment_type || '—'"></div>
-                                    </div>
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Processed By</div>
-                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="payment?.userid || '—'"></div>
-                                    </div>
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Payment Discount</div>
-                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="formatPaymentDiscount(payment)"></div>
-                                    </div>
-                                    <div>
-                                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">20% Discount</div>
-                                        <div class="mt-1 font-semibold text-gray-900 dark:text-white" x-text="hasTwentyPercentDiscount(payment) ? 'Yes' : 'No'"></div>
-                                    </div>
-                                </div>
+                            <section class="rounded-xl p-5 ring-1 ring-gray-950/5 dark:ring-white/10">
+                                <h3 class="mb-4 text-xs font-semibold uppercase tracking-wide {{ $muted }}">Payment</h3>
+                                <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <template x-for="field in paymentFields" :key="field.label">
+                                        <div>
+                                            <dt class="text-xs font-medium {{ $muted }}" x-text="field.label"></dt>
+                                            <dd class="mt-1 text-sm font-semibold text-gray-950 dark:text-white" x-text="field.value"></dd>
+                                        </div>
+                                    </template>
+                                </dl>
                             </section>
                         </div>
 
                         <section>
                             <div class="mb-3 flex items-center justify-between">
-                                <h3 class="text-base font-semibold text-gray-900 dark:text-white">Payment Breakdown</h3>
-                                <span class="text-sm text-gray-500 dark:text-gray-400" x-text="`${(payment?.payment_items ?? []).length} items`"></span>
+                                <h3 class="text-base font-semibold text-gray-950 dark:text-white">Payment Breakdown</h3>
+                                <span class="text-sm {{ $muted }}" x-text="`${items.length} ${items.length === 1 ? 'item' : 'items'}`"></span>
                             </div>
-                            <div class="max-h-80 overflow-auto rounded-xl border border-gray-200 dark:border-gray-700">
+
+                            <div class="max-h-80 overflow-auto rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10">
                                 <table class="w-full min-w-[600px] text-sm">
-                                    <thead class="sticky top-0 z-10 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                                    <thead class="sticky top-0 z-10 bg-gray-50 text-xs uppercase tracking-wide {{ $muted }} dark:bg-gray-800">
                                         <tr>
-                                            <th class="p-3 text-left">Description</th>
-                                            <th class="p-3 text-center">Fiscal Year</th>
-                                            <th class="p-3 text-left">Transaction Code</th>
-                                            <th class="p-3 text-right">Amount</th>
+                                            <th scope="col" class="p-3 text-left">Description</th>
+                                            <th scope="col" class="p-3 text-center">Fiscal Year</th>
+                                            <th scope="col" class="p-3 text-left">Transaction Code</th>
+                                            <th scope="col" class="p-3 text-right">Amount</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                                        <template x-for="item in (payment?.payment_items ?? [])" :key="item.item_code + '-' + item.fiscal_year + '-' + item.tran_code">
-                                            <tr class="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/60">
-                                                <td class="p-3 text-gray-900 dark:text-white" x-text="item.transaction_type_item?.item_details || item.item_code || '—'"></td>
-                                                <td class="p-3 text-center text-gray-600 dark:text-gray-300" x-text="item.transaction_type_item?.fiscal_year || item.fiscal_year || '—'"></td>
-                                                <td class="p-3 text-gray-600 dark:text-gray-300" x-text="item.tran_code || '—'"></td>
-                                                <td class="p-3 text-right font-medium text-gray-900 dark:text-white" x-text="'₱' + formatAmount(item.amount_due)"></td>
+                                    <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                                        <template x-for="(item, i) in items" :key="i">
+                                            <tr class="transition-colors hover:bg-gray-50 dark:hover:bg-white/5">
+                                                <td class="p-3 text-gray-950 dark:text-white" x-text="item.transaction_type_item?.item_details || item.item_code || '—'"></td>
+                                                <td class="p-3 text-center {{ $muted }}" x-text="item.transaction_type_item?.fiscal_year || item.fiscal_year || '—'"></td>
+                                                <td class="p-3 {{ $muted }}" x-text="item.tran_code || '—'"></td>
+                                                <td class="p-3 text-right font-medium tabular-nums text-gray-950 dark:text-white" x-text="'₱' + formatAmount(item.amount_due)"></td>
                                             </tr>
                                         </template>
-                                        <tr x-show="!(payment?.payment_items ?? []).length">
-                                            <td colspan="4" class="p-8 text-center text-gray-500 dark:text-gray-400">No payment items found.</td>
+                                        <tr x-show="!items.length">
+                                            <td colspan="4" class="p-8 text-center {{ $muted }}">No payment items found.</td>
                                         </tr>
                                     </tbody>
-                                    <tfoot>
-                                        <tr class="border-t border-gray-200 bg-gray-50 font-bold dark:border-gray-700 dark:bg-gray-800">
-                                            <td colspan="3" class="p-3 text-right text-gray-700 dark:text-gray-200">TOTAL</td>
-                                            <td class="p-3 text-right text-gray-900 dark:text-white" x-text="'₱' + formatAmount(payment?.payment_total_amt)"></td>
+                                    <tfoot class="sticky bottom-0 bg-gray-50 dark:bg-gray-800">
+                                        <tr class="border-t-2 border-gray-200 font-semibold dark:border-white/10">
+                                            <td colspan="3" class="p-3 text-right text-gray-700 dark:text-gray-200">Total</td>
+                                            <td class="p-3 text-right tabular-nums text-gray-950 dark:text-white" x-text="'₱' + formatAmount(payment?.payment_total_amt)"></td>
                                         </tr>
                                     </tfoot>
                                 </table>
                             </div>
                         </section>
 
-                        <section class="rounded-xl border border-gray-200 p-5 dark:border-gray-700">
-                            <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Remarks</h3>
+                        <section class="rounded-xl p-5 ring-1 ring-gray-950/5 dark:ring-white/10">
+                            <h3 class="text-xs font-semibold uppercase tracking-wide {{ $muted }}">Remarks</h3>
                             <p class="mt-2 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300" x-text="payment?.remarks || 'None'"></p>
                         </section>
                     </div>
 
-                    <div class="flex justify-end border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-800">
-                        <button type="button" @click="open = false" class="rounded-lg bg-gray-800 px-5 py-2 text-sm font-medium text-white transition hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600">Close</button>
+                    {{-- Footer --}}
+                    <div class="flex justify-end border-t border-gray-200 px-6 py-4 dark:border-white/10">
+                        <x-filament::button type="button" color="gray" @click="open = false">
+                            Close
+                        </x-filament::button>
                     </div>
-
                 </div>
             </div>
+        </div>
+    @else
+        <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 p-10 text-center dark:border-white/20">
+            <x-filament::icon icon="heroicon-o-magnifying-glass" class="h-8 w-8 text-gray-400" />
+            <p class="mt-3 font-medium text-gray-950 dark:text-white">Search for a payment</p>
+            <p class="mt-1 text-sm {{ $muted }}">Results will appear here.</p>
         </div>
     @endif
 </x-filament-panels::page>

@@ -10,7 +10,7 @@ class RecentCmeDelegates extends Widget
 {
     protected string $view = 'filament.widgets.recent-cme-delegates';
 
-    protected int|string|array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'half';
 
     public string $programCode = '';
 

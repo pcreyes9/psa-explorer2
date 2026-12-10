@@ -54,6 +54,17 @@ class PaymentSearch extends Page
         $this->resetPage();
     }
 
+    public function selectSearchBy(string $searchBy): void
+    {
+        if (! in_array($searchBy, ['payment_ref_no', 'or_no', 'member_id_no', 'last_name'], true)) {
+            return;
+        }
+
+        $this->searchBy = $searchBy;
+        $this->updatedSearchBy();
+        $this->resetValidation();
+    }
+
     public function updatedSearchBy(): void
     {
         $this->searchValue = null;
