@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class RecentCmeDelegates extends Widget
 {
+
+    protected static ?int $sort = 3;
     protected string $view = 'filament.widgets.recent-cme-delegates';
 
     protected int|string|array $columnSpan = 'half';

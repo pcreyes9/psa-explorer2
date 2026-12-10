@@ -8,6 +8,8 @@ use App\Models\PaymentItem;
 
 class AnnualDuesChart extends ChartWidget
 {
+
+    protected static ?int $sort = 2;
     protected ?string $heading = 'Monthly Membership Dues';
 
     protected ?string $description = 'Membership dues collected this year, excluding the current month';

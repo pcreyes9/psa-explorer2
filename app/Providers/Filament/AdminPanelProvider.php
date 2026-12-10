@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Resources\Members\MemberResource;
 use Filament\Auth\Pages\EditProfile;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -10,8 +11,8 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
-use App\Filament\Resources\Members\MemberResource;
 use Filament\Navigation\NavigationItem;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -33,6 +34,10 @@ class AdminPanelProvider extends PanelProvider
 
             ->favicon(asset('images/PSA_LOGO.png'))
             ->brandName('PSA Membership System')
+            ->topNavigation()
+            ->assets([
+                Js::make('navigation-hover', resource_path('js/filament/admin/navigation-hover.js')),
+            ])
 
             ->navigationGroups([
                 'Membership',
@@ -95,8 +100,8 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Widgets\DashboardWelcome::class,
                 \App\Filament\Widgets\DashboardStats::class,
                 \App\Filament\Widgets\AnnualDuesChart::class,
-                \App\Filament\Widgets\RecentPayments::class,
                 \App\Filament\Widgets\RecentCmeDelegates::class,
+                \App\Filament\Widgets\RecentPayments::class,
             ])
 
             ->middleware([

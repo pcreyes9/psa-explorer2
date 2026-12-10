@@ -8,6 +8,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class DashboardStats extends StatsOverviewWidget
 {
+
+    protected static ?int $sort = 1;
     protected ?string $heading = 'Membership Overview';
 
     protected ?string $description = 'Current active membership distribution';

@@ -36,7 +36,7 @@
     {{-- Report date --}}
     <form wire:submit="generateReport">
         <x-filament::section compact>
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div class="w-full sm:max-w-xs">
                     <label for="asOfDate" class="mb-1.5 block text-sm font-medium text-gray-950 dark:text-white">
                         Report Date
@@ -54,18 +54,7 @@
                     @enderror
                 </div>
 
-                <div class="flex items-center gap-3">
-                    <div
-                        wire:loading.flex.delay.shorter
-                        wire:target="{{ $target }}"
-                        role="status"
-                        aria-live="polite"
-                        class="items-center gap-2 text-sm {{ $muted }}"
-                    >
-                        <x-filament::loading-indicator class="h-4 w-4" />
-                        Loading chapter data…
-                    </div>
-
+                <div class="flex min-h-10 items-center gap-3">
                     <x-filament::button
                         type="submit"
                         color="gray"
@@ -76,6 +65,17 @@
                     >
                         Refresh
                     </x-filament::button>
+
+                    <div
+                        wire:loading.flex
+                        wire:target="{{ $target }}"
+                        role="status"
+                        aria-live="polite"
+                        class="items-center gap-2 text-sm {{ $muted }}"
+                    >
+                        <x-filament::loading-indicator class="h-4 w-4" />
+                        <span>Loading chapter data…</span>
+                    </div>
                 </div>
             </div>
         </x-filament::section>

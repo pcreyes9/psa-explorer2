@@ -88,3 +88,27 @@
     border-color: color-mix(in srgb, var(--color-gray-700) 70%, transparent);
     box-shadow: 0 10px 30px -24px rgb(0 0 0 / 0.8);
 }
+
+.fi-topbar {
+    @apply border-b border-gray-200/80 bg-white/90 shadow-none backdrop-blur-xl dark:border-white/10 dark:bg-gray-900/90;
+}
+
+.fi-topbar-start .fi-logo {
+    @apply h-9;
+}
+
+.fi-topbar-nav-groups {
+    @apply gap-x-2;
+}
+
+.fi-topbar-item-btn {
+    @apply rounded-xl px-3 py-2 transition-colors;
+}
+
+.fi-topbar-item.fi-active > .fi-topbar-item-btn {
+    @apply bg-primary-50 ring-1 ring-inset ring-primary-200/70 dark:bg-primary-400/10 dark:ring-primary-300/20;
+}
+
+.fi-dropdown-panel {
+    @apply rounded-xl border border-gray-200/80 bg-white/95 p-1.5 shadow-xl shadow-gray-950/10 backdrop-blur-xl dark:border-white/10 dark:bg-gray-900/95 dark:shadow-black/30;
+}
