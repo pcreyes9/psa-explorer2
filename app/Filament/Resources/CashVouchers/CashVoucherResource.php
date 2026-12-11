@@ -44,15 +44,16 @@ class CashVoucherResource extends Resource
         return $schema
             ->components([
 
-                Section::make('Voucher Information')
+                Section::make('Voucher Details')
+                    ->description('Assign the voucher and check numbers, then set the issue date.')
+                    ->icon('heroicon-o-document-text')
                     ->columnSpanFull()
+                    ->columns(3)
                     ->schema([
-
                         TextInput::make('voucher_no')
                             ->label('Voucher No.')
                             ->default(function () {
-
-                                $lastVoucher = \App\Models\CashVoucher::query()
+                                $lastVoucher = CashVoucher::query()
                                     ->orderByDesc('id')
                                     ->first();
 
@@ -66,8 +67,7 @@ class CashVoucherResource extends Resource
                         TextInput::make('check_no')
                             ->label('Check No.')
                             ->default(function () {
-
-                                $lastVoucher = \App\Models\CashVoucher::query()
+                                $lastVoucher = CashVoucher::query()
                                     ->orderByDesc('id')
                                     ->first();
 
@@ -82,23 +82,17 @@ class CashVoucherResource extends Resource
                             ->label('Date')
                             ->required()
                             ->default(now()),
+                    ]),
 
-                        TextInput::make('approved_by')
-                            ->label('Approved By')
-                            ->default('FB MAYUGA, MD')
-                            ->maxLength(255),
-
-                        TextInput::make('checked_by')
-                            ->label('Checked By')
-                            ->default('CS LUNAS, MD')
-                            ->maxLength(255),
-
-                        TextInput::make('received_by')
-                            ->label('Received By')
-                            ->maxLength(255),
-
+                Section::make('Payee')
+                    ->description('Enter who will receive this payment and where it should be sent.')
+                    ->icon('heroicon-o-user')
+                    ->columnSpanFull()
+                    ->columns(2)
+                    ->schema([
                         TextInput::make('pay_to')
                             ->label('Pay To')
+                            ->placeholder('Payee or organization name')
                             ->datalist(fn (): array => CashVoucher::query()
                                 ->whereNotNull('pay_to')
                                 ->orderByDesc('date')
@@ -115,21 +109,18 @@ class CashVoucherResource extends Resource
                                 'x-on:input' => '$event.target.toggleAttribute("list", Boolean($event.target.value.trim()))',
                             ])
                             ->required()
-                            ->maxLength(255)
-                            ->columnSpan(3),
+                            ->maxLength(255),
 
                         TextInput::make('address')
                             ->label('Address')
-                            ->maxLength(255)
-                            ->columnSpan(3),
+                            ->placeholder('Mailing address (optional)')
+                            ->maxLength(255),
+                    ]),
 
-                    ])
-                    ->columns(6),
 
                 Section::make('Voucher Items')
-                    ->description(
-                        'Add the items included in this disbursement voucher.'
-                    )
+                    ->description('Add each expense or item. The total updates as amounts change.')
+                    ->icon('heroicon-o-rectangle-stack')
                     ->columnSpanFull()
                     ->schema([
 
@@ -176,19 +167,11 @@ class CashVoucherResource extends Resource
                             ])
                             ->columns(3)
                             ->defaultItems(1)
-                            ->addActionLabel('Add Voucher Item')
-
-                            ->addAction(fn ($action) =>
-
-                                $action
-                                    ->label('Add Voucher Item')
-                                    ->icon('heroicon-o-plus-circle')
-                                    ->color('info')
-                                    ->outlined()
-                                    ->extraAttributes([
-                                        'style' => 'height:35px; min-width:220px;',
-                                    ])
-
+                            ->addAction(fn ($action) => $action
+                                ->label('Add Voucher Item')
+                                ->icon('heroicon-o-plus')
+                                ->color('primary')
+                                ->outlined()
                             )
 
                             ->reorderable()
@@ -213,6 +196,26 @@ class CashVoucherResource extends Resource
 
                     ]),
 
+                Section::make('Approvals')
+                    ->description('Record the staff responsible for review and receipt.')
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->columnSpanFull()
+                    ->columns(3)
+                    ->schema([
+                        TextInput::make('approved_by')
+                            ->label('Approved By')
+                            ->default('FB MAYUGA, MD')
+                            ->maxLength(255),
+
+                        TextInput::make('checked_by')
+                            ->label('Checked By')
+                            ->default('CS LUNAS, MD')
+                            ->maxLength(255),
+
+                        TextInput::make('received_by')
+                            ->label('Received By')
+                            ->maxLength(255),
+                    ]),
             ]);
     }
 

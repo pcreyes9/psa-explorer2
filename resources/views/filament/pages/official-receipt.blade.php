@@ -1,29 +1,63 @@
 <x-filament-panels::page>
     <div class="or-entry">
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm text-gray-600 dark:text-gray-300">Enter the receipt details, then print them on the supplied OR layout.</p>
-            <div class="flex gap-3">
-                <button type="button" wire:click="resetForm" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Clear form</button>
-                <button type="button" wire:click="printReceipt" wire:loading.attr="disabled" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 disabled:opacity-50">Print receipt</button>
+        <div class="or-page-header">
+            <div>
+                <p class="or-eyebrow">Printing · Services</p>
+                <h2>Prepare an official receipt</h2>
+                <p>Fill in the payment details, then print onto the official receipt form.</p>
+            </div>
+            <div class="or-entry-actions">
+                <button
+                    type="button"
+                    wire:click="resetForm"
+                    class="or-button or-secondary-button"
+                >
+                    <x-heroicon-o-arrow-path class="h-4 w-4" />
+                    Clear form
+                </button>
+                <button
+                    type="button"
+                    wire:click="printReceipt"
+                    wire:loading.attr="disabled"
+                    wire:target="printReceipt"
+                    class="or-button or-primary-button"
+                >
+                    <x-heroicon-o-printer class="h-4 w-4" wire:loading.remove wire:target="printReceipt" />
+                    <x-heroicon-o-arrow-path class="h-4 w-4 animate-spin" wire:loading wire:target="printReceipt" />
+                    <span wire:loading.remove wire:target="printReceipt">Print receipt</span>
+                    <span wire:loading wire:target="printReceipt">Preparing…</span>
+                </button>
             </div>
         </div>
 
-        <div class="space-y-5">
+        <div class="or-sections">
             <section class="or-card">
-                <h2>Receipt details</h2>
+                <div class="or-section-heading">
+                    <span class="or-section-icon"><x-heroicon-o-document-text class="h-5 w-5" /></span>
+                    <div>
+                        <h3>Receipt details</h3>
+                        <p>Payer identity and total amount received.</p>
+                    </div>
+                </div>
                 <div class="or-form-grid">
                     <label>Date of payment<input type="date" wire:model="receipt.payment_date"></label>
-                    <label>Received from<input type="text" wire:model="receipt.received_from"></label>
-                    <label>TIN<input type="text" wire:model="receipt.tin"></label>
-                    <label>Business style / name<input type="text" wire:model="receipt.business_name"></label>
-                    <label class="or-wide">Address<input type="text" wire:model="receipt.address"></label>
+                    <label>Received from<input type="text" wire:model="receipt.received_from" autocomplete="name"></label>
+                    <label>TIN<input type="text" wire:model="receipt.tin" inputmode="numeric"></label>
+                    <label>Business style / name<input type="text" wire:model="receipt.business_name" autocomplete="organization"></label>
+                    <label class="or-wide">Address<input type="text" wire:model="receipt.address" autocomplete="street-address"></label>
                     <label class="or-wide">Amount in words (automatic)<input type="text" wire:model="receipt.amount_words" readonly></label>
-                    <label>Amount (Php)<input type="number" min="0" step="0.01" wire:model.live.debounce.300ms="receipt.amount"></label>
+                    <label>Amount (Php)<input type="number" min="0" step="0.01" wire:model.live.debounce.300ms="receipt.amount" inputmode="decimal"></label>
                 </div>
             </section>
 
             <section class="or-card">
-                <h2>Payment for</h2>
+                <div class="or-section-heading">
+                    <span class="or-section-icon"><x-heroicon-o-clipboard-document-list class="h-5 w-5" /></span>
+                    <div>
+                        <h3>Payment for</h3>
+                        <p>Choose the payment purpose and provide applicable dues or registration details.</p>
+                    </div>
+                </div>
                 <div class="or-form-grid">
                     <label>In the payment of
                         <select wire:model="paymentFor">
@@ -33,13 +67,13 @@
                         </select>
                     </label>
                     <label>Annual dues — fiscal year<input type="text" wire:model="receipt.fiscal_year"></label>
-                    <label>Regular members amount (Php)<input type="number" min="0" step="0.01" wire:model="receipt.regular_members_amount"></label>
+                    <label>Regular members amount (Php)<input type="number" min="0" step="0.01" wire:model="receipt.regular_members_amount" inputmode="decimal"></label>
                     <fieldset class="or-wide"><legend>Regular member categories</legend><div class="or-options">
                         @foreach (['Life', 'Non-Life', 'Active', 'Retired', 'Below 65 y/o', 'Above 65 y/o'] as $category)
                             <label><input type="checkbox" wire:model="memberCategories" value="{{ $category }}">{{ $category }}</label>
                         @endforeach
                     </div></fieldset>
-                    <label>Trainee members amount (Php)<input type="number" min="0" step="0.01" wire:model="receipt.trainee_members_amount"></label>
+                    <label>Trainee members amount (Php)<input type="number" min="0" step="0.01" wire:model="receipt.trainee_members_amount" inputmode="decimal"></label>
                     <fieldset><legend>Trainee year level</legend><div class="or-options">
                         @foreach (['I', 'II', 'III'] as $level)
                             <label><input type="radio" wire:model="receipt.trainee_year_level" value="{{ $level }}">{{ $level }}</label>
@@ -53,19 +87,25 @@
                         <input type="text" aria-label="Other registration fee" placeholder="Specify other fee" wire:model="receipt.other_registration">
                     </div></fieldset>
                     <label>Other assessment — specify<input type="text" wire:model="receipt.other_assessment"></label>
-                    <label>Other assessment amount (Php)<input type="number" min="0" step="0.01" wire:model="receipt.other_assessment_amount"></label>
+                    <label>Other assessment amount (Php)<input type="number" min="0" step="0.01" wire:model="receipt.other_assessment_amount" inputmode="decimal"></label>
                 </div>
             </section>
 
             <section class="or-card">
-                <h2>Form of payment</h2>
+                <div class="or-section-heading">
+                    <span class="or-section-icon"><x-heroicon-o-banknotes class="h-5 w-5" /></span>
+                    <div>
+                        <h3>Form of payment</h3>
+                        <p>Select how the payment was made and fill in its reference details.</p>
+                    </div>
+                </div>
                 <div class="or-options or-payment-options">
                     @foreach (['Cash', 'Interbranch', 'Credit Card', 'PMO No.', 'Cheque'] as $method)
                         <label><input type="radio" wire:model="paymentMethod" value="{{ $method }}">{{ $method }}</label>
                     @endforeach
                 </div>
                 <div class="or-form-grid or-payment-details">
-                    <label>Bank<input type="text" wire:model="receipt.bank"></label>
+                    <label>Bank<input type="text" wire:model="receipt.bank" autocomplete="organization"></label>
                     <label>Payment number<input type="text" wire:model="receipt.payment_number"></label>
                     <label>PMO number<input type="text" wire:model="receipt.pmo_number"></label>
                     <label>Payment date<input type="date" wire:model="receipt.payment_date_detail"></label>
@@ -73,8 +113,14 @@
             </section>
 
             <section class="or-card">
-                <h2>Receipt acknowledgment</h2>
-                <label class="or-received-input">Received by<input type="text" wire:model="receipt.received_by"></label>
+                <div class="or-section-heading">
+                    <span class="or-section-icon"><x-heroicon-o-pencil-square class="h-5 w-5" /></span>
+                    <div>
+                        <h3>Receipt acknowledgment</h3>
+                        <p>Enter the name of the person acknowledging receipt.</p>
+                    </div>
+                </div>
+                <label class="or-received-input">Received by<input type="text" wire:model="receipt.received_by" autocomplete="name"></label>
             </section>
         </div>
     </div>
@@ -91,7 +137,6 @@
         <div class="or-sheet">
             <span class="or-bar payment-date-bar"></span>
             <span class="or-value service-invoice">SERVICE INVOICE</span>
-            {{-- <span class="or-value payment-date">{{ $receipt['payment_date'] ? \Illuminate\Support\Carbon::parse($receipt['payment_date'])->format('m/d/Y') : '' }}</span> --}}
             <span class="or-value received-from">{{ $receipt['received_from'] }}</span>
             <span class="or-value tin">{{ $receipt['tin'] }}</span>
             <span class="or-value business-name">{{ $receipt['business_name'] }}</span>
@@ -128,12 +173,113 @@
     </div>
 
     <style>
+        .or-page-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .or-page-header h2 {
+            margin: 4px 0;
+            color: rgb(17 24 39);
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .dark .or-page-header h2 {
+            color: white;
+        }
+
+        .or-page-header p {
+            margin: 0;
+            color: rgb(107 114 128);
+            font-size: 14px;
+        }
+
+        .or-page-header .or-eyebrow {
+            color: var(--color-primary-600);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .dark .or-page-header .or-eyebrow {
+            color: var(--color-primary-400);
+        }
+
+        .or-entry-actions {
+            display: flex;
+            flex-shrink: 0;
+            gap: 10px;
+        }
+
+        .or-button {
+            display: inline-flex;
+            min-height: 42px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            padding: 9px 14px;
+            font-size: 14px;
+            font-weight: 650;
+            transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+        }
+
+        .or-button:focus-visible,
+        .or-entry input:focus-visible,
+        .or-entry select:focus-visible {
+            outline: 3px solid color-mix(in srgb, var(--color-primary-500) 35%, transparent);
+            outline-offset: 2px;
+        }
+
+        .or-button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .or-secondary-button {
+            border-color: rgb(209 213 219);
+            background: white;
+            color: rgb(55 65 81);
+        }
+
+        .or-secondary-button:hover {
+            background: rgb(249 250 251);
+        }
+
+        .dark .or-secondary-button {
+            border-color: rgb(75 85 99);
+            background: rgb(17 24 39);
+            color: rgb(229 231 235);
+        }
+
+        .or-primary-button {
+            background: var(--color-primary-600);
+            color: white;
+            box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+        }
+
+        .or-primary-button:hover {
+            background: var(--color-primary-700);
+        }
+
+        .or-sections {
+            display: grid;
+            gap: 18px;
+        }
+
         .or-card {
             border: 1px solid rgb(229 231 235);
             border-radius: 12px;
             background: white;
-            padding: 20px;
-            box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+            padding: 22px;
+            box-shadow: 0 1px 3px rgb(17 24 39 / 5%);
         }
 
         .dark .or-card {
@@ -141,15 +287,46 @@
             background: rgb(17 24 39);
         }
 
-        .or-card h2 {
-            margin: 0 0 16px;
-            font-size: 16px;
-            font-weight: 650;
-            color: rgb(17 24 39);
+        .or-section-heading {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 18px;
         }
 
-        .dark .or-card h2 {
+        .or-section-heading h3 {
+            margin: 0;
+            color: rgb(17 24 39);
+            font-size: 16px;
+            font-weight: 650;
+        }
+
+        .dark .or-section-heading h3 {
             color: white;
+        }
+
+        .or-section-heading p {
+            margin: 3px 0 0;
+            color: rgb(107 114 128);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .or-section-icon {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--color-primary-50);
+            color: var(--color-primary-600);
+        }
+
+        .dark .or-section-icon {
+            background: color-mix(in srgb, var(--color-primary-500) 10%, transparent);
+            color: var(--color-primary-400);
         }
 
         .or-form-grid {
@@ -163,9 +340,9 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
+            color: rgb(55 65 81);
             font-size: 13px;
             font-weight: 600;
-            color: rgb(55 65 81);
         }
 
         .dark .or-form-grid > label,
@@ -178,14 +355,20 @@
         .or-entry input[type="date"],
         .or-entry select {
             width: 100%;
-            min-height: 40px;
+            min-height: 42px;
             border: 1px solid rgb(209 213 219);
             border-radius: 8px;
             background: white;
-            padding: 8px 10px;
+            padding: 9px 11px;
             color: rgb(17 24 39);
             font-size: 14px;
             font-weight: 400;
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+
+        .or-entry input[readonly] {
+            background: rgb(249 250 251);
+            color: rgb(75 85 99);
         }
 
         .dark .or-entry input[type="text"],
@@ -197,6 +380,11 @@
             color: white;
         }
 
+        .dark .or-entry input[readonly] {
+            background: rgb(31 41 55);
+            color: rgb(209 213 219);
+        }
+
         .or-form-grid .or-wide {
             grid-column: 1 / -1;
         }
@@ -204,7 +392,7 @@
         .or-form-grid fieldset {
             min-width: 0;
             border: 1px solid rgb(209 213 219);
-            border-radius: 8px;
+            border-radius: 9px;
             padding: 10px 12px;
         }
 
@@ -214,8 +402,13 @@
 
         .or-form-grid legend {
             padding: 0 4px;
+            color: rgb(55 65 81);
             font-size: 13px;
             font-weight: 600;
+        }
+
+        .dark .or-form-grid legend {
+            color: rgb(209 213 219);
         }
 
         .or-options {
@@ -229,14 +422,20 @@
             display: inline-flex;
             align-items: center;
             gap: 7px;
+            color: rgb(55 65 81);
             font-size: 14px;
+            font-weight: 450;
+        }
+
+        .dark .or-options label {
+            color: rgb(209 213 219);
         }
 
         .or-options input[type="checkbox"],
         .or-options input[type="radio"] {
             width: 16px;
             height: 16px;
-            accent-color: rgb(37 99 235);
+            accent-color: var(--color-primary-600);
         }
 
         .or-options > input[type="text"] {
@@ -285,11 +484,6 @@
             text-align: center;
         }
 
-        .payment-date {
-            left: 68.5%;
-            top: 16.7%;
-            width: 24%;
-        }
 
         .or-bar {
             display: block;
@@ -305,13 +499,6 @@
             height: 100px;
         }
 
-        /* OLD
-        .payment-date-bar {
-            left: 48%;
-            top: 7%;
-            width: 24%;
-            height: 100px;
-        } */
 
         .service-invoice {
             left: 45%;
@@ -558,6 +745,23 @@
         }
 
         @media (max-width: 700px) {
+            .or-page-header {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .or-entry-actions {
+                width: 100%;
+            }
+
+            .or-button {
+                flex: 1;
+            }
+
+            .or-card {
+                padding: 16px;
+            }
+
             .or-form-grid {
                 grid-template-columns: 1fr;
             }
