@@ -830,8 +830,13 @@ class CMEProgramInfolist
                             ->schema([
 
                                 Section::make('Attendance')
-                                    ->description('Coming soon.')
-                                    ->schema([]),
+                                    ->description('Attendance records saved for this CME program.')
+                                    ->schema([
+                                        View::make('filament.cme-program.attendance')
+                                            ->viewData(fn ($record) => [
+                                                'record' => $record,
+                                            ]),
+                                    ]),
 
                             ]),
 

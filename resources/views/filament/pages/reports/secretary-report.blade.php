@@ -248,7 +248,15 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-white/5">
                         @foreach ($reclassRows as $item)
-                            <tr class="hover:bg-gray-50 dark:hover:bg-white/5" wire:key="reclass-{{ $item['class_code'] }}">
+                            <tr
+                                class="cursor-pointer hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500 dark:hover:bg-white/5"
+                                wire:key="reclass-{{ $item['class_code'] }}"
+                                wire:click="showReclassificationMembers('{{ $item['class_code'] }}')"
+                                wire:keydown.enter="showReclassificationMembers('{{ $item['class_code'] }}')"
+                                role="button"
+                                tabindex="0"
+                                aria-label="View members classified as {{ $item['class_label'] ?? $item['class_code'] }}"
+                            >
                                 <th scope="row" class="p-3 text-left font-medium text-gray-950 dark:text-white">
                                     <span>{{ $item['class_label'] ?? $item['class_code'] }}</span>
                                     @if (! empty($item['class_label']))
@@ -275,7 +283,14 @@
                             <td class="hidden sm:table-cell"></td>
                             <td class="report-num p-3 text-right">{{ number_format($reclassificationTotal) }}</td>
                         </tr>
-                        <tr class="border-t border-gray-200 text-primary-700 dark:border-white/10 dark:text-primary-300">
+                        <tr
+                            class="cursor-pointer border-t border-gray-200 text-primary-700 hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500 dark:border-white/10 dark:text-primary-300 dark:hover:bg-white/5"
+                            wire:click="showNewMembers"
+                            wire:keydown.enter="showNewMembers"
+                            role="button"
+                            tabindex="0"
+                            aria-label="View new members"
+                        >
                             <th scope="row" class="p-3 text-left">New Members (datejoin)</th>
                             <td class="hidden sm:table-cell"></td>
                             <td class="report-num p-3 text-right">{{ number_format($newMembersCount) }}</td>
@@ -293,5 +308,75 @@
             </div>
         @endif
     </x-filament::section>
+    @if ($showReclassificationModal)
+        <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/60 p-4"
+            wire:click.self="closeReclassificationModal"
+            wire:keydown.escape.window="closeReclassificationModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reclassification-modal-title"
+        >
+            <div class="w-full max-w-3xl rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 id="reclassification-modal-title" class="text-lg font-semibold text-gray-950 dark:text-white">
+                            {{ $selectedReclassificationLabel }}
+                        </h2>
+                        <p class="mt-1 text-sm {{ $muted }}">
+                            {{ $selectedReclassification ? 'Members reclassified in' : 'Members who joined in' }} {{ $monthStart->format('F Y') }}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="closeReclassificationModal"
+                        class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
+                        aria-label="Close modal"
+                    >
+                        <x-filament::icon icon="heroicon-o-x-mark" class="h-5 w-5" />
+                    </button>
+                </div>
+
+                <div class="mt-5 max-h-[60vh] overflow-y-auto">
+                    @if (count($reclassificationMembers))
+                        <table class="w-full text-sm">
+                            <thead class="sticky top-0 bg-gray-50 text-left text-xs uppercase tracking-wide dark:bg-gray-800">
+                                <tr>
+                                    <th scope="col" class="p-3">Member ID</th>
+                                    <th scope="col" class="p-3">Member Name</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                                @foreach ($reclassificationMembers as $member)
+                                    <tr wire:key="reclass-member-{{ $member['member_id_no'] }}">
+                                        @php
+                                            $memberProfileUrl = \App\Filament\Resources\Members\MemberResource::getUrl('view', [
+                                                'record' => $member['member_id_no'],
+                                            ]);
+                                        @endphp
+                                        <td class="p-3 font-mono">
+                                            <a href="{{ $memberProfileUrl }}" target="_blank" rel="noopener noreferrer" class="hover:underline">
+                                                {{ $member['member_id_no'] }}
+                                            </a>
+                                        </td>
+                                        <td class="p-3">
+                                            <a href="{{ $memberProfileUrl }}" target="_blank" rel="noopener noreferrer" class="hover:underline">
+                                                {{ $member['name'] }}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @else
+                        <p class="rounded-lg bg-gray-50 p-4 text-sm {{ $muted }} dark:bg-white/5">
+                            No members were found for this selection.
+                        </p>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
+
 
 </x-filament-panels::page>

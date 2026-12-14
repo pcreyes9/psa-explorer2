@@ -40,9 +40,98 @@ class SecretaryReport extends Page
 
     public int $reclassificationTotal = 0;
     public int $newMembersCount = 0;
-
-
+    public ?string $selectedReclassification = null;
+    public array $reclassificationMembers = [];
+    public bool $showReclassificationModal = false;
+    public string $selectedReclassificationLabel = '';
     public int $qualifiedFiscalYear = 2027;
+
+    public function showReclassificationMembers(string $classCode): void
+    {
+        $classification = collect($this->reclassification)
+            ->firstWhere('class_code', $classCode);
+
+        if (! $classification) {
+            return;
+        }
+
+        $monthStart = Carbon::createFromFormat('Y-m', $this->reportMonth)->startOfMonth();
+
+        $this->selectedReclassification = $classCode;
+        $this->selectedReclassificationLabel = $classification['class_label'] ?? $classCode;
+        $this->reclassificationMembers = DB::connection('sqlsrv')
+            ->table('member_classification as mc')
+            ->join('member as m', 'm.member_id_no', '=', 'mc.member_id_no')
+            ->distinct()
+            ->where('mc.class_code', $classCode)
+            ->where('mc.class_date', '>=', $monthStart->toDateString())
+            ->where('mc.class_date', '<', $monthStart->copy()->addMonth()->toDateString())
+            ->select([
+                'm.member_id_no',
+                'm.mem_last_name',
+                'm.mem_first_name',
+                'm.mem_middle_name',
+            ])
+            ->orderBy('m.mem_last_name')
+            ->orderBy('m.mem_first_name')
+            ->get()
+            ->map(fn ($member) => [
+                'member_id_no' => $member->member_id_no,
+                'name' => trim(implode(' ', array_filter([
+                    $member->mem_last_name,
+                    $member->mem_first_name,
+                    $member->mem_middle_name,
+                ]))),
+            ])
+            ->all();
+
+        $this->showReclassificationModal = true;
+    }
+
+    public function showNewMembers(): void
+    {
+        $monthStart = Carbon::createFromFormat('Y-m', $this->reportMonth)->startOfMonth();
+        $monthEnd = $monthStart->copy()->addMonth();
+
+        $this->selectedReclassification = null;
+        $this->selectedReclassificationLabel = 'New Members (datejoin)';
+        $this->reclassificationMembers = DB::connection('sqlsrv')
+            ->table('member')
+            ->where('datejoin', '>=', $monthStart->toDateString())
+            ->where('datejoin', '<', $monthEnd->toDateString())
+            ->whereIn('psa_mem_type', ['EM', 'HM', 'LM', 'RM', 'TM'])
+            ->whereNotIn('mem_last_name', ['Invalid', 'TEST'])
+            ->where('psa_chapter_code', '<>', '-')
+            ->select([
+                'member_id_no',
+                'mem_last_name',
+                'mem_first_name',
+                'mem_middle_name',
+            ])
+            ->orderBy('mem_last_name')
+            ->orderBy('mem_first_name')
+            ->get()
+            ->map(fn ($member) => [
+                'member_id_no' => $member->member_id_no,
+                'name' => trim(implode(' ', array_filter([
+                    $member->mem_last_name,
+                    $member->mem_first_name,
+                    $member->mem_middle_name,
+                ]))),
+            ])
+            ->all();
+
+        $this->showReclassificationModal = true;
+    }
+
+    public function closeReclassificationModal(): void
+    {
+        $this->showReclassificationModal = false;
+        $this->selectedReclassification = null;
+        $this->selectedReclassificationLabel = '';
+        $this->reclassificationMembers = [];
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -76,6 +165,7 @@ class SecretaryReport extends Page
         $this->validate([
             'reportMonth' => ['required', 'date_format:Y-m'],
         ]);
+        $this->closeReclassificationModal();
 
         $reportMonthStart = Carbon::createFromFormat('Y-m', $this->reportMonth)->startOfMonth();
         $reportMonthEnd = $reportMonthStart->copy()->addMonth();

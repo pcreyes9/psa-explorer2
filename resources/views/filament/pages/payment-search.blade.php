@@ -98,6 +98,15 @@
                 open: false,
                 payment: null,
                 payments: @js($paymentsForModal),
+                memberProfileUrlTemplate: @js(\App\Filament\Resources\Members\MemberResource::getUrl('view', ['record' => '__MEMBER_ID__'])),
+
+                get memberProfileUrl() {
+                    const memberId = this.payment?.member_id_no;
+                    return memberId
+                        ? this.memberProfileUrlTemplate.replace('__MEMBER_ID__', encodeURIComponent(memberId))
+                        : '';
+                },
+
 
                 show(index) {
                     this.payment = this.payments[index];
@@ -147,8 +156,8 @@
                     const m = p?.member;
                     const name = m ? [m.mem_last_name, m.mem_first_name].filter(Boolean).join(', ') : '';
                     return [
-                        { label: 'Name', value: name || p?.payment_name || '—', wide: true },
-                        { label: 'PSA ID', value: p?.member_id_no || '—' },
+                        { label: 'Name', value: name || p?.payment_name || '—', wide: true, profileLink: true },
+                        { label: 'PSA ID', value: p?.member_id_no || '—', profileLink: true },
                         { label: 'Membership Type', value: m?.psa_mem_type || '—' },
                         { label: 'Chapter', value: m?.chapter?.psa_chapter_desc || m?.psa_chapter_code || '—', wide: true },
                     ];
@@ -284,7 +293,20 @@
                                     <template x-for="field in memberFields" :key="field.label">
                                         <div :class="field.wide ? 'sm:col-span-2' : ''">
                                             <dt class="text-xs font-medium {{ $muted }}" x-text="field.label"></dt>
-                                            <dd class="mt-1 text-sm font-semibold text-gray-950 dark:text-white" x-text="field.value"></dd>
+                                            <dd class="mt-1 text-sm font-semibold text-gray-950 dark:text-white">
+                                                <template x-if="field.profileLink && payment?.member_id_no">
+                                                    <a
+                                                        :href="memberProfileUrl"
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        class="hover:underline"
+                                                        x-text="field.value"
+                                                    ></a>
+                                                </template>
+                                                <template x-if="!field.profileLink || !payment?.member_id_no">
+                                                    <span x-text="field.value"></span>
+                                                </template>
+                                            </dd>
                                         </div>
                                     </template>
                                 </dl>
