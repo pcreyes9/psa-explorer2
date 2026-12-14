@@ -61,6 +61,11 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::TOPBAR_END,
                 fn () => view('filament.components.database-name')
             )
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_END,
+                fn () => view('filament.components.member-search-popover')
+            )
+
 
             ->renderHook(
                 PanelsRenderHook::BODY_END,

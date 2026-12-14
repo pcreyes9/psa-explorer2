@@ -24,6 +24,11 @@ class MemberSearch extends Page implements HasTable
 
     public ?string $searchInput = '';
 
+    public function mount(): void
+    {
+        $this->searchInput = (string) request()->query('search', '');
+    }
+
     public static function getNavigationGroup(): ?string
     {
         return 'Membership';

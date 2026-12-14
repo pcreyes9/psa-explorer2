@@ -1,5 +1,54 @@
 const desktopHover = window.matchMedia('(hover: hover) and (pointer: fine)')
 
+let memberSearchCloseTimer
+let memberSearchPopoverBound = false
+
+function bindMemberSearchPopover() {
+    if (memberSearchPopoverBound) return
+    const popover = document.getElementById('member-search-popover')
+    if (!popover) return
+    memberSearchPopoverBound = true
+
+    const clearCloseTimer = () => window.clearTimeout(memberSearchCloseTimer)
+    const hide = () => popover.classList.add('hidden')
+    const scheduleClose = () => {
+        clearCloseTimer()
+        memberSearchCloseTimer = window.setTimeout(hide, 250)
+    }
+    const open = (link) => {
+        clearCloseTimer()
+        const rect = link.getBoundingClientRect()
+        popover.classList.remove('hidden')
+        const width = popover.offsetWidth
+        popover.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`
+        popover.style.top = `${rect.bottom + 8}px`
+        popover.querySelector('input[type="search"]')?.focus({ preventScroll: true })
+    }
+
+    document.addEventListener('pointerover', (event) => {
+        if (!desktopHover.matches) return
+        const link = event.target.closest?.('a[href*="/admin/member-search"]')
+        if (link) {
+            open(link)
+            return
+        }
+        if (event.target.closest?.('#member-search-popover')) clearCloseTimer()
+    })
+
+    document.addEventListener('pointerout', (event) => {
+        if (!desktopHover.matches) return
+        const link = event.target.closest?.('a[href*="/admin/member-search"]')
+        const isPopover = event.target.closest?.('#member-search-popover')
+        if (!link && !isPopover) return
+        if (event.relatedTarget?.closest?.('a[href*="/admin/member-search"], #member-search-popover')) return
+        scheduleClose()
+    })
+}
+
+document.addEventListener('DOMContentLoaded', bindMemberSearchPopover)
+document.addEventListener('livewire:navigated', bindMemberSearchPopover)
+if (document.readyState !== 'loading') bindMemberSearchPopover()
+
 function bindHoverNavigation() {
     if (!desktopHover.matches || !window.Alpine) return
 
