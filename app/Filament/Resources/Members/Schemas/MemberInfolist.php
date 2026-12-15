@@ -7,8 +7,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Filament\Schemas\Components\View;
-
+use Filament\Schemas\Components\Livewire;
 class MemberInfolist
 {
     public static function configure(Schema $schema): Schema
@@ -196,10 +195,13 @@ class MemberInfolist
                                     ->description('Hospitals affiliated with this member.')
                                     ->schema([
 
-                                        View::make('filament.members.hospitals')
-                                            ->viewData(fn ($record) => [
-                                                'record' => $record,
-                                            ]),
+                                        Livewire::make(
+                                            \App\Livewire\MemberHospitals::class,
+                                            fn ($record) => [
+                                                'memberId' => $record->member_id_no,
+                                            ],
+                                        )
+                                            ->lazy(),
 
                                     ]),
 
@@ -272,10 +274,13 @@ class MemberInfolist
                                     ->description('CME programs attended by this member.')
                                     ->schema([
 
-                                        View::make('filament.members.cme.records')
-                                            ->viewData(fn ($record) => [
-                                                'record' => $record,
-                                            ]),
+                                        Livewire::make(
+                                            \App\Livewire\MemberCmeRecords::class,
+                                            fn ($record) => [
+                                                'memberId' => $record->member_id_no,
+                                            ],
+                                        )
+                                            ->lazy(),
 
                                     ]),
 

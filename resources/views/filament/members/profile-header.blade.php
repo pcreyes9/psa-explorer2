@@ -9,6 +9,10 @@
                     <img
                         src="{{ $record->photo_url }}"
                         alt="{{ $record->mem_last_name }}"
+                        width="160"
+                        height="160"
+                        fetchpriority="high"
+                        decoding="async"
                         class="h-32 w-32 rounded-full border-4 border-white/80 object-cover object-[50%_20%] shadow-xl sm:h-40 sm:w-40"
                     >
                 </div>

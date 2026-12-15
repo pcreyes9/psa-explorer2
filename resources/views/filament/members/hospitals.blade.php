@@ -1,9 +1,3 @@
-@php
-    $hospitals = $record->hospitals()
-        ->orderByDesc('hosp_primary')
-        ->orderBy('hospital')
-        ->get();
-@endphp
 
 <div class="overflow-x-auto border rounded-xl">
 

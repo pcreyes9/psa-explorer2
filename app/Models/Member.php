@@ -32,8 +32,12 @@ class Member extends Model
 
     public function getPhotoUrlAttribute(): string
     {
-        return route('member.photo', $this)
-            . '?t=' . time();
+        $version = hash('xxh3', (string) $this->mem_pic);
+
+        return route('member.photo', [
+            'member' => $this->member_id_no,
+            'v' => $version,
+        ]);
     }
 
     public function chapter()

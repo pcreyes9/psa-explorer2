@@ -1,12 +1,3 @@
-@php
-    $cmeRecords = $record->cmeRegistrations()
-        ->with('cmeProgram')
-        ->get()
-        ->sortByDesc(
-            fn ($registration) =>
-                $registration->cmeProgram?->cme_startdate
-        );
-@endphp
 
 <div class="border rounded-xl overflow-hidden">
 
@@ -138,5 +129,10 @@
         </table>
 
     </div>
+    @if ($cmeRecords->hasPages())
+        <div class="p-3">
+            {{ $cmeRecords->links() }}
+        </div>
+    @endif
 
 </div>

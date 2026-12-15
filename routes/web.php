@@ -37,21 +37,22 @@ Route::get('/', function () {
     return redirect('/admin');
 });
 
-Route::get('/member-photo/{member}', function (Member $member) {
+Route::get('/member-photo/{member}', function (string $memberId) {
+    $image = Member::query()
+        ->whereKey($memberId)
+        ->value('mem_pic');
 
-    if (blank($member->mem_pic)) {
+    if (blank($image)) {
         abort(404);
     }
-
-    $image = $member->mem_pic;
 
     if (is_string($image) && str_starts_with($image, '0x')) {
         $image = hex2bin(substr($image, 2));
     }
 
     return response($image)
-        ->header('Content-Type', 'image/jpeg');
-
+        ->header('Content-Type', 'image/jpeg')
+        ->header('Cache-Control', 'private, max-age=31536000, immutable');
 })->name('member.photo');
 
 Route::get('/admin/cme-programs/{cmeProgram}/registrations/export', function (CMEProgram $cmeProgram) {
