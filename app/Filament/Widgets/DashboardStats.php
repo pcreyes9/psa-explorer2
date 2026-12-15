@@ -36,8 +36,7 @@ class DashboardStats extends StatsOverviewWidget
                 ->description('All active member records')
                 ->descriptionIcon('heroicon-m-users')
                 ->color('primary')
-                ->icon('heroicon-o-users')
-                ->chart([$regularMembers, $traineeMembers, $lifeMembers]),
+                ->icon('heroicon-o-users'),
 
             Stat::make('Regular Members', number_format($regularMembers))
                 ->description('RM membership type')

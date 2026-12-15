@@ -44,8 +44,8 @@ class AnnualDuesChart extends ChartWidget
                 [
                     'label' => 'Membership dues',
                     'data' => $data->pluck('total')->toArray(),
-                    'backgroundColor' => 'rgba(37, 99, 235, 0.72)',
-                    'borderColor' => 'rgb(37, 99, 235)',
+                    'backgroundColor' => 'rgba(52, 120, 188, 0.78)',
+                    'borderColor' => 'rgb(52, 120, 188)',
                     'borderWidth' => 1,
                     'borderRadius' => 8,
                     'borderSkipped' => false,

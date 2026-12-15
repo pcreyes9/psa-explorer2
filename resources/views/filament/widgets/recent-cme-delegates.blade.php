@@ -1,5 +1,5 @@
 <x-filament-widgets::widget>
-    <section class="h-full rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-6">
+    <section class="dashboard-register-cme h-full rounded-2xl p-5 sm:p-6">
         <div class="flex items-start justify-between gap-4">
             <div class="min-w-0">
                 <p class="text-xs font-semibold uppercase tracking-wide text-primary-600 dark:text-primary-400">Continuing Medical Education</p>

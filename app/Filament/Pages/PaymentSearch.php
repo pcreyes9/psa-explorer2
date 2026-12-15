@@ -175,7 +175,7 @@ class PaymentSearch extends Page
         return match ($this->searchBy) {
             'payment_ref_no' => 'Example: P260000123',
             'or_no' => 'Example: 012345',
-            'member_id_no' => 'Example: 000123',
+            'member_id_no' => 'Example: 3114',
             'last_name' => 'Example: REYES',
             default => '',
         };

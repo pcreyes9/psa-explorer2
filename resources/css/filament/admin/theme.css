@@ -7,21 +7,42 @@
     @apply font-bold;
 }
 
+.dashboard-register-hero {
+    color: #edf5ff;
+    background: #143c6a;
+    border: 1px solid #315d8d;
+}
+
+.dashboard-register-rule {
+    position: absolute;
+    inset: auto 1.5rem 1.25rem;
+    height: 1px;
+    background: rgb(237 245 255 / 35%);
+}
+
+.dashboard-register-date {
+    color: #edf5ff;
+    background: rgb(255 255 255 / 8%);
+    border: 1px solid rgb(237 245 255 / 32%);
+}
+
 .fi-wi-stats-overview .fi-section,
 .fi-wi-chart .fi-section,
-.fi-wi-table .fi-section {
-    border: 1px solid color-mix(in srgb, var(--color-gray-200) 80%, transparent);
+.fi-wi-table .fi-section,
+.dashboard-register-cme {
+    border: 1px solid #cbd8e7;
     border-radius: 1rem;
-    box-shadow: 0 10px 30px -24px rgb(15 23 42 / 0.5);
+    box-shadow: none;
 }
 
 .fi-wi-stats-overview .fi-section {
-    background: linear-gradient(135deg, rgb(239 246 255 / 0.9), rgb(255 255 255 / 0.98));
+    background: #e7eff9;
 }
 
 .fi-wi-chart .fi-section,
-.fi-wi-table .fi-section {
-    background: rgb(255 255 255 / 0.98);
+.fi-wi-table .fi-section,
+.dashboard-register-cme {
+    background: #f5f8fc;
 }
 
 .fi-wi-stats-overview .fi-section-header,
@@ -37,31 +58,29 @@
 }
 
 .fi-wi-stats-overview .fi-sc-component {
-    transition: transform 160ms ease, box-shadow 160ms ease;
-}
-
-.fi-wi-stats-overview .fi-sc-component:hover {
-    transform: translateY(-2px);
+    border-bottom: 1px solid #c3d2e3;
 }
 
 .fi-wi-chart .fi-wi-chart-canvas-ctn {
     min-height: 320px;
 }
 
+.dark .dashboard-register-hero {
+    color: #edf5ff;
+    background: #142b47;
+    border-color: #415e7e;
+}
+
 .dark .fi-wi-stats-overview .fi-section,
 .dark .fi-wi-chart .fi-section,
-.dark .fi-wi-table .fi-section {
-    border-color: color-mix(in srgb, var(--color-gray-700) 70%, transparent);
-    box-shadow: 0 10px 30px -24px rgb(0 0 0 / 0.8);
+.dark .fi-wi-table .fi-section,
+.dark .dashboard-register-cme {
+    border-color: #465b73;
+    background: #1d2a3b;
 }
 
-.dark .fi-wi-stats-overview .fi-section {
-    background: linear-gradient(135deg, rgb(30 58 138 / 0.22), rgb(17 24 39 / 0.96));
-}
-
-.dark .fi-wi-chart .fi-section,
-.dark .fi-wi-table .fi-section {
-    background: rgb(17 24 39 / 0.96);
+.dark .fi-wi-stats-overview .fi-sc-component {
+    border-color: #465b73;
 }
 
 .member-profile-hero .fi-section-content {
