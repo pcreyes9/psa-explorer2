@@ -137,7 +137,7 @@
     @keydown.escape.window="closePaymentModal()"
 >
 
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
 
         @if ($financialLedger === null)
 
@@ -147,9 +147,9 @@
 
         @else
 
-            <table class="w-full border border-gray-200 text-sm dark:border-gray-700">
+            <table class="w-full border-collapse text-sm">
 
-                <thead class="bg-gray-100 dark:bg-gray-800">
+                <thead class="bg-primary-50 text-gray-700 dark:bg-gray-800 dark:text-gray-200">
                     <tr>
                         <th class="p-3 text-left">Fiscal Year</th>
                         <th class="p-3 text-left">Description</th>
@@ -178,7 +178,7 @@
                             })"
                             class="cursor-pointer border-t border-gray-200
                                    transition-colors hover:bg-primary-50
-                                   dark:border-gray-700 dark:hover:bg-gray-800"
+                                   dark:border-gray-700 dark:hover:bg-primary-400/10"
                             title="Click to view membership payment details"
                         >
 
@@ -248,7 +248,7 @@
 
                     <tfoot>
 
-                        <tr class="border-t bg-green-50 font-semibold dark:bg-green-900/20">
+                        <tr class="border-t bg-primary-50 font-semibold dark:border-gray-700 dark:bg-primary-400/10">
 
                             <td colspan="2" class="p-3">
                                 Totals
@@ -300,15 +300,15 @@
 
             <div class="mt-8">
 
-                <h3 class="mb-3 text-lg font-bold text-red-600">
+                <h3 class="mb-3 text-base font-semibold text-gray-950 dark:text-white">
                     Advance Payment
                 </h3>
 
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
 
-                    <table class="w-full border border-gray-200 text-sm dark:border-gray-700">
+                    <table class="w-full border-collapse text-sm">
 
-                        <thead class="bg-gray-100 dark:bg-gray-800">
+                        <thead class="bg-primary-50 text-gray-700 dark:bg-gray-800 dark:text-gray-200">
 
                             <tr>
                                 <th class="p-3 text-left">
@@ -354,7 +354,7 @@
 
                             <tfoot>
 
-                                <tr class="border-t bg-gray-50 font-semibold dark:bg-gray-800">
+                                <tr class="border-t bg-gray-50 font-semibold dark:border-gray-700 dark:bg-gray-800">
 
                                     <td class="p-3">
                                         Total Advance Payments

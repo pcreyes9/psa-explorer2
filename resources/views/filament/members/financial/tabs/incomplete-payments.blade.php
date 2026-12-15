@@ -2,9 +2,9 @@
     heading="Partial or Incomplete Payments"
     description="Charges with a payment applied but a remaining balance."
 >
-    <div class="overflow-x-auto">
-        <table class="w-full border border-gray-200 text-sm dark:border-gray-700">
-            <thead class="bg-gray-100 dark:bg-gray-800">
+    <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+        <table class="w-full border-collapse text-sm">
+            <thead class="bg-primary-50 text-gray-700 dark:bg-gray-800 dark:text-gray-200">
                 <tr>
                     <th class="p-3 text-left">Fiscal Year</th>
                     <th class="p-3 text-left">Transaction</th>
@@ -17,7 +17,7 @@
             </thead>
             <tbody>
                 @forelse ($incompletePayments as $payment)
-                    <tr class="border-t border-gray-200 dark:border-gray-700">
+                    <tr class="border-t border-gray-200 transition-colors hover:bg-primary-50 dark:border-gray-700 dark:hover:bg-primary-400/10">
                         <td class="p-3 font-medium whitespace-nowrap">
                             {{ $payment->fiscal_year }}
                         </td>

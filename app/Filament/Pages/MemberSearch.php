@@ -6,6 +6,7 @@ use App\Filament\Resources\Members\MemberResource;
 use App\Models\Member;
 use BackedEnum;
 use Filament\Pages\Page;
+use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -82,6 +83,24 @@ class MemberSearch extends Page implements HasTable
                 // TextColumn::make('psa_mem_stat')
                 //     ->label('Status')
                 //     ->badge(),
+            ])
+            ->recordActions([
+
+                Action::make('financialRecords')
+                    ->label('Financial Records')
+                    ->icon('heroicon-o-banknotes')
+                    ->color('gray')
+                    ->visible(fn () =>
+                        auth()->user()?->can('members_view') ?? false
+                    )
+                    ->modalHeading('Financial Records')
+                    ->modalWidth('7xl')
+                    ->modalContent(fn (Member $record) => view(
+                        'filament.members.financial.modal-action',
+                        ['memberId' => $record->member_id_no],
+                    ))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close'),
             ])
             ->emptyStateHeading('Search for a member')
             ->emptyStateDescription('Enter a Member ID, First Name, or Last Name above.');

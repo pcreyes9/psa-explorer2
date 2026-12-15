@@ -62,11 +62,11 @@
 
     @else
 
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
 
-            <table class="w-full text-sm border border-gray-200">
+            <table class="w-full min-w-[760px] border-collapse text-sm">
 
-                <thead class="bg-gray-100">
+                <thead class="sticky top-0 z-10 bg-primary-50 text-gray-700 dark:bg-gray-800 dark:text-gray-200">
 
                     <tr>
 
@@ -98,14 +98,12 @@
 
                 </thead>
 
-                <tbody>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
 
                     @forelse ($payments as $payment)
 
                         <tr
-                            class="cursor-pointer
-                                   hover:bg-blue-50
-                                   transition"
+                            class="cursor-pointer transition-colors hover:bg-primary-50 dark:hover:bg-primary-400/10"
 
                             @click='
                                 payment = @json($payment);

@@ -25,11 +25,10 @@
     }"
     @keydown.escape.window="open = false"
 >
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+    <table class="w-full min-w-[760px] border-collapse text-sm">
+        <thead class="bg-primary-50 text-gray-700 dark:bg-gray-800 dark:text-gray-200">
 
-    <table class="w-full text-sm border border-gray-200 dark:border-gray-700">
-
-        <thead class="bg-gray-100 dark:bg-gray-800">
 
             <tr>
 
@@ -66,7 +65,7 @@
             @forelse ($archives as $archive)
 
                 <tr
-                    class="cursor-pointer border-t border-gray-200 transition hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800/60"
+                    class="cursor-pointer border-t border-gray-200 transition-colors hover:bg-primary-50 dark:border-gray-700 dark:hover:bg-primary-400/10"
                     @click='payment = @json($archive); open = true;'
                 >
 
@@ -117,7 +116,7 @@
 
             <tfoot>
 
-                <tr class="border-t bg-gray-50 dark:bg-gray-800 font-semibold">
+                <tr class="border-t bg-gray-50 font-semibold dark:border-gray-700 dark:bg-gray-800">
 
                     <td colspan="3" class="p-3">
                         Total

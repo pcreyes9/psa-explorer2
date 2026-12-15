@@ -77,7 +77,7 @@
 
             <table class="w-full min-w-[1150px] divide-y divide-gray-200 dark:divide-gray-700">
 
-                <thead class="bg-gray-50 dark:bg-gray-800">
+                <thead class="bg-primary-50 dark:bg-gray-800">
                     <tr>
 
                         <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
@@ -124,7 +124,7 @@
                     @forelse ($cmePayments as $payment)
 
                         <tr
-                            class="cursor-pointer transition hover:bg-gray-50 dark:hover:bg-gray-800/60"
+                            class="cursor-pointer transition-colors hover:bg-primary-50 dark:hover:bg-primary-400/10"
                             @click='payment = @json($payment); open = true;'
                         >
 
