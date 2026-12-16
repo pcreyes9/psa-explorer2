@@ -73,14 +73,17 @@
         </tr>
 
         <tr>
-            <td width="20%">
+            <td width="35%">
                 <span class="field-label">Email Address</span>
-                <span class="field-value">
+                <span @class([
+                    'field-value',
+                    'email-value--compact' => mb_strlen($member->mem_email_address ?? '') > 35,
+                ])>
                     {{ $member->mem_email_address ?: '-' }}
                 </span>
             </td>
 
-            <td width="35%">
+            <td width="25%">
                 <span class="field-label">PSA Number</span>
                 <span class="field-value">
                     {{ $member->member_id_no }}
